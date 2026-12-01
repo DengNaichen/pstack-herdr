@@ -1,0 +1,9 @@
+{
+  "name": "pstack-herdr",
+  "version": "0.1.0",
+  "description": "poteto/pstack 的个人改编版,适配在 Herdr 里跑多家模型(Claude / Codex / Antigravity):arena、architect、how、why 等 skill,20 条 principle,Herdr 子 agent 分流 hook 和 hc-spawn 启动器。",
+  "author": {
+    "name": "DengNaichen",
+    "url": "https://github.com/DengNaichen"
+  }
+}

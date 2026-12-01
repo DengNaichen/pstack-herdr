@@ -1,0 +1,11 @@
+{
+  "herdr-subagent-routing": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "sh ./hooks/herdr-subagent-routing.sh agy",
+        "timeout": 10
+      }
+    ]
+  }
+}

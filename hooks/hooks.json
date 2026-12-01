@@ -1,0 +1,17 @@
+{
+  "description": "Claude Code / Codex:在 Herdr 里注入子 agent 分流规则;不在 Herdr 里什么都不做",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "^(startup|clear|compact)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/herdr-subagent-routing.sh\" claude",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

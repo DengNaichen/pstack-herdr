@@ -8,34 +8,47 @@
 
 | skill | 调用方式 | 相对上游的改动 |
 | --- | --- | --- |
-| `arena` | `/arena` 手动 | 重写:只做方案;任一 agent 主持,多家模型经 `hc-spawn` / `hc run` 各自开独立 Tab 跑;匿名评审 |
-| `architect` | `/architect` 手动 | 模型用 arena 的表 |
+| `arena` | `/pstack-herdr:arena` 手动 | 重写:只做方案;任一 agent 主持,多家模型经 `hc-spawn` / `hc run` 各自开独立 Tab 跑;匿名评审 |
+| `architect` | `/pstack-herdr:architect` 手动 | 模型用 arena 的表 |
 | `how` | 自动可见 | 探索/讲解用本工具的只读子 agent;批评模式经 Herdr 起多家模型 |
 | `why` | 自动可见 | 调查/综合用本工具带 MCP 的子 agent;列出本会话的 MCP |
-| `figure-it-out` | `/figure-it-out` 手动 | 去掉对 poteto-mode 的依赖 |
-| `show-me-your-work` | `/show-me-your-work` 手动 | 交叉审查改用 Herdr 起别家模型;不读 Cursor 的 transcript 目录 |
+| `figure-it-out` | `/pstack-herdr:figure-it-out` 手动 | 去掉对 poteto-mode 的依赖 |
+| `show-me-your-work` | `/pstack-herdr:show-me-your-work` 手动 | 交叉审查改用 Herdr 起别家模型;不读 Cursor 的 transcript 目录 |
 | `herdr-parallel-tasks` | 自动可见 | 自己写的(非 pstack,原 herdr-ticket-flow);不绑 ticket/issue;多个 agent 同时写代码才开 worktree,经 `hc-spawn` 在独立新 Tab 启动 worker |
 | `principle-*`(20 条) | 自动可见 | 去掉 `disable-model-invocation`,description 常驻作为原则索引 |
 
 ## 安装
 
-把本仓库克隆到任意位置(下文记作 `<clone>`)。`~/.agents/skills/` 是中心,其他工具的目录都链接到它:
+本仓库是一个插件,Claude Code、Codex、Antigravity(agy)三家都能直接安装。插件包含全部 skill、`hc-spawn` 启动器和 SessionStart hook,skill 名字带插件前缀(如 `pstack-herdr:arena`),和上游 pstack 一样。
 
-```text
-~/.agents/skills/<skill>         -> <clone>/skills/<skill>                     (Codex 直接读)
-~/.claude/skills/<skill>         -> ../../.agents/skills/<skill>              (Claude Code)
-~/.gemini/config/skills/<skill>  -> ~/.agents/skills/<skill>                  (Antigravity / agy)
-~/.local/bin/hc-spawn            -> <clone>/scripts/hc-spawn                  (统一启动器:自动继承 herdr.space 开新 Tab、不分屏、Codex 自动补 --no-daemon)
-```
+| 工具 | 安装 |
+| --- | --- |
+| Claude Code | `/plugin marketplace add DengNaichen/pstack-herdr`,再 `/plugin install pstack-herdr@pstack-herdr` |
+| Codex | `codex plugin marketplace add DengNaichen/pstack-herdr`,再 `codex plugin add pstack-herdr@pstack-herdr`;首次启动需在 Codex 交互界面信任插件的 hook |
+| agy | `agy plugin install https://github.com/DengNaichen/pstack-herdr` |
+
+本地开发时把上面的 `DengNaichen/pstack-herdr` 换成克隆的路径;Claude Code 也可以 `claude --plugin-dir <clone>` 临时加载。
+
+### 仓库里各家读哪些文件
+
+| 文件 | Claude Code | Codex | agy |
+| --- | --- | --- | --- |
+| `.claude-plugin/plugin.json`、`marketplace.json` | ✔ | ✔ | |
+| `.antigravity-plugin/plugin.json` | | | ✔ |
+| `skills/` | ✔ | ✔ | ✔ |
+| `hooks/hooks.json`(`${CLAUDE_PLUGIN_ROOT}`,输出 Claude 格式) | ✔ | ✔ | |
+| `hooks.json`(仓库根,agy 格式,在插件目录里执行) | | | ✔ |
+| `bin/hc-spawn` 进 PATH | ✔ | 未发现支持 | 应该支持,未实测 |
+
+Codex 里 `hc-spawn` 可能不在 PATH 上,skill 和分流规则会退回直接用 `hc run`;想在 Codex 里也用 `hc-spawn`,可以手动 `ln -s <clone>/bin/hc-spawn ~/.local/bin/hc-spawn`。
+
+### 从软链接安装迁移
+
+以前的安装方式是 `~/.agents/` 中心加软链接,并在各家全局配置里手动加 hook。装插件后要删掉这些,否则 skill 会出现两份,hook 也会注入两次:
+
+- 删除 `~/.agents/skills/`、`~/.claude/skills/`、`~/.gemini/config/skills/` 里指向本仓库的链接,以及 `~/.agents/hooks`
+- 删除三家全局配置里调用 `~/.agents/hooks/herdr-subagent-routing.sh` 的那条 hook:`~/.claude/settings.json`、`~/.codex/hooks.json`、`~/.gemini/config/hooks.json`
 
 ## Hooks
 
-`hooks/herdr-subagent-routing.sh` 是 SessionStart hook:在 Herdr 里(`HC_TERMINAL_ID` 已设置)把 [`herdr-subagent-routing.md`](hooks/herdr-subagent-routing.md) 的分流规则注入上下文,告诉 agent 什么时候用 Herdr 起 agent、什么时候用原生子 agent;不在 Herdr 里不注入。规则正文只改这一个 md。
-
-安装:`~/.agents/hooks -> <clone>/hooks`,三家的全局配置各加一条(与 Herdr 自带的 hook 并列,不改它们):
-
-| 工具 | 配置文件 | 命令 |
-| --- | --- | --- |
-| Claude Code | `~/.claude/settings.json` → `hooks.SessionStart`,matcher `^(startup\|clear\|compact)$` | `sh ~/.agents/hooks/herdr-subagent-routing.sh claude` |
-| Codex | `~/.codex/hooks.json` → `hooks.SessionStart`;首次需在 Codex 交互界面信任 | `sh ~/.agents/hooks/herdr-subagent-routing.sh codex` |
-| agy | `~/.gemini/config/hooks.json` → `herdr-subagent-routing.SessionStart` | `sh ~/.agents/hooks/herdr-subagent-routing.sh agy` |
+`hooks/herdr-subagent-routing.sh` 是 SessionStart hook:在 Herdr 里(`HC_TERMINAL_ID` 已设置)把 [`herdr-subagent-routing.md`](hooks/herdr-subagent-routing.md) 的分流规则注入上下文,告诉 agent 什么时候用 Herdr 起 agent、什么时候用原生子 agent;不在 Herdr 里不注入。规则正文只改这一个 md。脚本的参数 `claude|codex|agy` 只决定输出格式(Claude 和 Codex 相同)。
