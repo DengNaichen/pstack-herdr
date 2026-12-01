@@ -56,6 +56,22 @@ Codex、Cursor 里 `hc-spawn` 可能不在 PATH 上,skill 和分流规则会退�
 - 删除 `~/.agents/skills/`、`~/.claude/skills/`、`~/.gemini/config/skills/` 里指向本仓库的链接,以及 `~/.agents/hooks`
 - 删除三家全局配置里调用 `~/.agents/hooks/herdr-subagent-routing.sh` 的那条 hook:`~/.claude/settings.json`、`~/.codex/hooks.json`、`~/.gemini/config/hooks.json`
 
+## 发布更新
+
+改完 skill、hook 或 `bin/` 之后,要让已安装的各家拿到新内容,必须先改版本号:Claude Code 发现 manifest 里的 `version` 没变就跳过更新。
+
+1. `scripts/bump-version`(不带参数升次版本号,也可以写 `scripts/bump-version 1.0.0`)。它把四个 `plugin.json` 改成同一个版本,版本不一致时报错。
+2. 提交并 push。
+3. 在本机更新:
+
+| 工具 | 更新 |
+| --- | --- |
+| Claude Code | `claude plugin marketplace update pstack-herdr`,再 `claude plugin update pstack-herdr@pstack-herdr` |
+| Codex | `codex plugin marketplace upgrade`,再 `codex plugin add pstack-herdr@pstack-herdr` |
+| agy | `agy plugin install https://github.com/DengNaichen/pstack-herdr` |
+
+更新后重启各家的会话才生效。hook 脚本有改动时,Codex 可能会再问一次是否信任。
+
 ## Hooks
 
 `hooks/herdr-subagent-routing.sh` 是 SessionStart hook:在 Herdr 里(`HC_TERMINAL_ID` 已设置)把 [`herdr-subagent-routing.md`](hooks/herdr-subagent-routing.md) 的分流规则注入上下文,告诉 agent 什么时候用 Herdr 起 agent、什么时候用原生子 agent;不在 Herdr 里不注入。规则正文只改这一个 md。脚本的参数 `claude|codex|agy|cursor` 只决定输出格式(Claude 和 Codex 相同;Cursor 是 `additional_context`)。
