@@ -7,7 +7,7 @@ description: "Apply when designing types, reviewing a function signature, or wri
 
 The type checker is a proof assistant. Use it to eliminate impossible states, mismatched primitives, and unhandled variants at compile time. Anything you let through as runtime data becomes a runtime failure the compiler could have stopped.
 
-Applies to any typed language. Skills like `typescript-best-practices` ground it in specific syntax.
+Applies to any typed language.
 
 **The patterns:**
 

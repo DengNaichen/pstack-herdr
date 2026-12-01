@@ -8,13 +8,15 @@
 
 | skill | 调用方式 | 相对上游的改动 |
 | --- | --- | --- |
-| `arena` | `/pstack-herdr:arena` 手动 | 重写:只做方案;任一 agent 主持,多家模型经 `hc-spawn` / `hc run` 各自开独立 Tab 跑;匿名评审 |
+| `arena` | 自动可见,也可 `/pstack-herdr:arena` | 重写:只做方案;任一 agent 主持,多家模型经 `hc-spawn` / `hc run` 各自开独立 Tab 跑;匿名评审 |
 | `architect` | `/pstack-herdr:architect` 手动 | 模型用 arena 的表 |
 | `interrogate` | `/pstack-herdr:interrogate` 手动 | 重写:不再是几家模型拿同一份 prompt;改成 Codex 找问题、Gemini 筛掉过度防御的、Claude 看架构,经 Herdr 各开独立 Tab |
 | `how` | 自动可见 | 探索/讲解用本工具的只读子 agent;批评模式经 Herdr 起多家模型 |
 | `why` | 自动可见 | 调查/综合用本工具带 MCP 的子 agent;列出本会话的 MCP |
 | `figure-it-out` | `/pstack-herdr:figure-it-out` 手动 | 去掉对 poteto-mode 的依赖 |
 | `show-me-your-work` | `/pstack-herdr:show-me-your-work` 手动 | 交叉审查改用 Herdr 起别家模型;不读 Cursor 的 transcript 目录 |
+| `tdd` | `/pstack-herdr:tdd` 手动 | 原样 |
+| `unslop` | 自动可见 | 原样 |
 | `herdr-parallel-tasks` | 自动可见 | 自己写的(非 pstack,原 herdr-ticket-flow);不绑 ticket/issue;多个 agent 同时写代码才开 worktree,经 `hc-spawn` 在独立新 Tab 启动 worker |
 | `principle-*`(20 条) | 自动可见 | 去掉 `disable-model-invocation`,description 常驻作为原则索引 |
 
