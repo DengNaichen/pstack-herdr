@@ -97,9 +97,9 @@ Run the full explain flow above (Steps 1-4). You must understand the architectur
 
 ### Step 2. Spawn Critics
 
-After the explanation is complete, start one architectural critic per model family, using the runners in the **arena** skill's model table. Model diversity is the point here, so critics run as separate agents in Herdr, not as subagents of your own tool. Follow arena's Phase B mechanics: a dedicated tab, `herdr agent start` with model and effort only (inherit the user's default permissions), confirm each agent is actually working, and have each critic write its findings to its own file (e.g. `/tmp/how-<slug>/critic-<runner>.md`). Done = file exists and the agent is no longer working. Read the files, not the screens. Raise reasoning effort when the architecture warrants deeper analysis.
+After the explanation is complete, start one architectural critic per model family, using the runners in the **arena** skill's model table. Model diversity is the point here, so critics run as separate agents in Herdr, not as subagents of your own tool. Follow arena's Phase B mechanics: launch each critic in its own new tab via `hc-spawn` (or `hc run --bg --label herdr.space=<current-space>`, never `herdr.tab`), with model and effort only (inherit the user's default permissions; include `--no-daemon` for `codex`), confirm each agent is actually working via `hc get`, and have each critic write its findings to its own file (e.g. `/tmp/how-<slug>/critic-<runner>.md`). Done = file exists and the agent is no longer working. Read the files, not the screens. Raise reasoning effort when the architecture warrants deeper analysis.
 
-Without Herdr (`HERDR_ENV` unset), say critique mode needs it and stop after the explanation rather than substituting same-family critics.
+Without Herdr (`HC_TERMINAL_ID` unset), say critique mode needs it and stop after the explanation rather than substituting same-family critics.
 
 Read `references/critic-prompt.md` for the prompt template. Each critic gets:
 1. The explanation from Step 1 (so they don't re-explore)

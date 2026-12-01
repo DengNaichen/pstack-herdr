@@ -9,7 +9,7 @@ cat >/dev/null 2>&1 || true   # drain the hook payload on stdin
 
 empty() { [ "$format" = agy ] && printf '{}\n'; exit 0; }
 
-[ "${HERDR_ENV:-}" = "1" ] || empty
+[ -n "${HC_TERMINAL_ID:-}" ] || empty
 command -v python3 >/dev/null 2>&1 || empty
 
 script_dir=$(cd "$(dirname "$0")" && pwd -P)

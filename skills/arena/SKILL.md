@@ -1,6 +1,6 @@
 ---
 name: arena
-description: "让不同家族的模型(Claude / OpenAI / Google)在 Herdr 里各自独立出一份方案,由当前会话主持:交叉评审、挑底稿、嫁接其他方案的长处,交给用户拍板。只用于方案类问题:架构、设计、技术选型。用于 /arena、'arena this'、'丢进 arena',以及其他 skill(如 architect、poteto-mode)要求运行 arena 时。不写代码。要求 HERDR_ENV=1。"
+description: "让不同家族的模型(Claude / OpenAI / Google)在 Herdr 里各自独立出一份方案,由当前会话主持:交叉评审、挑底稿、嫁接其他方案的长处,交给用户拍板。只用于方案类问题:架构、设计、技术选型。用于 /arena、'arena this'、'丢进 arena',以及其他 skill(如 architect、poteto-mode)要求运行 arena 时。不写代码。要求 HC_TERMINAL_ID 已设置。"
 ---
 
 # Arena(Herdr 跨家族方案版)
@@ -25,23 +25,23 @@ description: "让不同家族的模型(Claude / OpenAI / Google)在 Herdr 里各
 ## 前提
 
 ```bash
-test "${HERDR_ENV:-}" = 1
+test -n "${HC_TERMINAL_ID:-}"
 ```
 
-不满足就停下,说「我不在 Herdr 的 pane 里,arena 需要它」。不要退化成当前工具的内部 subagent —— 那样只剩一家模型,arena 失去意义。
+不满足就停下,说「我不在 Herdr 的终端里,arena 需要它」。不要退化成当前工具的内部 subagent —— 那样只剩一家模型,arena 失去意义。
 
 ## 角色与模型
 
 主持人就是**调用 arena 的当前会话**(Claude Code、Codex、agy 都可以),不参赛。三家参赛者照常全部派出,包括和主持人同家族的那一个。
 
-| 角色 | Herdr kind | 启动参数(`agent start ... --` 之后) |
+| 角色 | CLI | 启动参数(`--` 之后,任务 prompt 放最后) |
 | --- | --- | --- |
 | 参赛者 `claude` | `claude` | `--effort high`(模型用 settings 默认:Opus 5.5) |
-| 参赛者 `gpt` | `codex` | `-m gpt-6.1-sol -c model_reasoning_effort="high"` |
+| 参赛者 `gpt` | `codex` | `--no-daemon -m gpt-6.1-sol -c model_reasoning_effort="high"` |
 | 参赛者 `gemini` | `agy` | `--model gemini-4-carbon-medium` |
 | 交叉评审 `judge` | `agy` | `--model gemini-4-argon-high` |
 
-**启动参数只指定模型和推理强度,不传任何权限、沙盒、审批相关参数**(`--permission-mode`、`-s`、`-a`、`--mode` 等)。用户的各 CLI 默认已是最高权限;额外传参只会把它们收紧,导致参赛者卡在审批上找用户要权限。「只读」靠 prompt 约束,再由 Phase F 的 `git status` 基线对比兜底。
+**启动参数只指定模型和推理强度(Codex 必带 `--no-daemon`),不传任何权限、沙盒、审批相关参数**(`--permission-mode`、`-s`、`-a`、`--mode` 等)。用户的各 CLI 默认已是最高权限;额外传参只会把它们收紧,导致参赛者卡在审批上找用户要权限。「只读」靠 prompt 约束,再由 Phase F 的 `git status` 基线对比兜底。
 
 改模型只改这张表。规则:
 
@@ -89,31 +89,24 @@ test "${HERDR_ENV:-}" = 1
 
 ## Phase B:并行出题(Fan out)
 
-建一个专用 tab,不挤用户当前的 pane。布局是 2×2 网格,参赛者占三格,右下角留给评审:
-
-```text
-┌──────────┬──────────┐
-│ claude   │ gpt      │
-├──────────┼──────────┤
-│ gemini   │ (judge)  │
-└──────────┴──────────┘
-```
+三位参赛者各自在当前 Space 下新开独立 Tab(不分屏,挂在当前对话下):
 
 ```bash
-herdr tab create --workspace "$HERDR_WORKSPACE_ID" --cwd <repo-root> \
-    --label arena-<slug> --no-focus
-#   → 解析 .result.root_pane.pane_id,作为 claude 格
-herdr pane split <claude_pane> --direction right --cwd <repo-root> --no-focus   # → gpt 格
-herdr pane split <claude_pane> --direction down  --cwd <repo-root> --no-focus   # → gemini 格
-#   → 每次解析 .result.pane.pane_id
+# 用 hc-spawn 自动继承当前终端的 herdr.space(不传 herdr.tab,保留默认 parent,codex 自动补 --no-daemon)
+hc-spawn --name a-<slug>-claude --cwd <repo-root> -- claude --effort high "<参赛者 prompt>"
+hc-spawn --name a-<slug>-gpt    --cwd <repo-root> -- codex --no-daemon -m gpt-6.1-sol -c model_reasoning_effort="high" "<参赛者 prompt>"
+hc-spawn --name a-<slug>-gemini --cwd <repo-root> -- agy --model gemini-4-carbon-medium "<参赛者 prompt>"
 
-herdr agent start a-<slug>-<runner> --kind <kind> --pane <pane_id> -- <args...>
-herdr agent prompt a-<slug>-<runner> "<参赛者 prompt>"     # 不带 --wait,三个同时跑
-herdr agent get a-<slug>-<runner>                           # 几秒后确认状态是 working
+# 几秒后确认状态进入 working
+hc get a-<slug>-claude --json
+hc get a-<slug>-gpt --json
+hc get a-<slug>-gemini --json
 ```
 
-- 不要猜 id,一律从 JSON 解析。永远 `--no-focus`。
-- **确认 prompt 真的被接住。** `agent_prompted` 只说明字写进了终端,不代表 agent 开始干活。agy 等 CLI 启动时可能弹公告(如「Introducing Gemini …  esc to dismiss」)把 prompt 吞掉。发完几秒后状态仍是 `idle`:`agent read --source visible` 看屏幕,输入框为空就 `agent send-keys <name> esc` 关掉弹窗再重发;输入框里还有字就只补一个 Enter,不要重发。
+没有安装 `hc-spawn` 时,先查一次 `SPACE="$(hc get "$HC_TERMINAL_ID" --json | python3 -c 'import json,sys; print((json.load(sys.stdin).get("labels") or {}).get("herdr.space",""))')"`,再对每家运行 `hc run --bg --name a-<slug>-<runner> --cwd <repo-root> --label "herdr.space=$SPACE" -- <cli> <args...> "<参赛者 prompt>"`。
+
+- **第一件任务直接放进命令行**,不要先空启动再 `hc send`(启动期可能丢消息)。
+- **确认 prompt 真的被接住。** 启动后看 `hc get <name> --json` 里的 `status.state` 是否进入 `working`(如仍 `idle` 或 `first_message.sent` 为 `false`,用 `hc read --lines 0 <name>` 看屏幕;有启动弹窗就 `hc keys <name> esc` 关掉后再 `hc send <name> "<prompt>"`)。
 - cwd 是仓库根目录,这样参赛者能读代码;写入只发生在 `/tmp/arena-<slug>/`。
 
 参赛者 prompt(三人相同,只有文件名不同)。被其他 skill 调用、且调用方给了自己的参赛者 prompt 或方案模板(如 architect 的 `references/runner-prompt.md`)时,用调用方的,只保留下面的输出路径:
@@ -140,14 +133,14 @@ herdr agent get a-<slug>-<runner>                           # 几秒后确认状
 ### 等待完成
 
 ```bash
-herdr agent wait a-<slug>-<runner> --timeout 1200000
+hc wait --children all
 test -s /tmp/arena-<slug>/proposals/<runner>.md
-herdr agent get a-<slug>-<runner>      # 状态不是 working
+hc get a-<slug>-<runner> --json      # status.state 不是 working
 ```
 
 - **完成 = 方案文件存在且非空,并且 agent 已不在 working。** 两个条件缺一不可:agent 状态单独不可靠(agy 回到提示符就算 `idle`);文件单独也不够(参赛者可能先写文件,再继续自检或补写)。
-- 在后台循环等三份都满足条件,不要逐个前台阻塞。
-- `blocked`:用 `herdr agent read <name> --source visible` 看是什么。**不替用户点批准**,转述给用户决定。
+- 用 `hc wait --children any` / `hc wait --children all` 等待,不要 `sleep` 轮询(超时 180s 返回 `reason: timeout` 只是 check-in,继续等即可)。
+- `blocked`:用 `hc read --lines 40 <name>` 看是什么。**不替用户点批准**,转述给用户决定。
 - 某个参赛者交不出:按 N-1 继续,在综合记录里写明掉队者和原因。
 
 ## Phase C:交叉评审(Cross-judge)
@@ -156,12 +149,10 @@ herdr agent get a-<slug>-<runner>      # 状态不是 working
 
 1. **建评审专用目录** `/tmp/arena-<slug>-judge/`,只放 `brief.md`、`rubric.md` 和匿名副本。不要让评审在 `/tmp/arena-<slug>/` 里工作 —— 那里的 `proposals/<runner>.md` 带着模型名,评审一 `ls` 匿名就失效。
 2. 把方案复制成匿名副本:`proposals/<runner>.md` → `A.md`、`B.md`、`C.md`,顺序打乱,并去掉能暴露模型或公司的字样(自称、署名、工具名)。对应关系写进 `/tmp/arena-<slug>/mapping.txt`。
-3. 在 arena tab 的右下格起评审(从 gpt 格往下切,补齐 2×2),同样确认它真的进入 working:
+3. 在当前 Space 下再开一个独立新 Tab 起评审,同样用 `hc get` 确认它真的进入 working:
 
 ```bash
-herdr pane split <gpt_pane> --direction down --cwd /tmp/arena-<slug>-judge --no-focus
-herdr agent start a-<slug>-judge --kind agy --pane <pane_id> -- <评审参数>
-herdr agent prompt a-<slug>-judge "<评审 prompt>"
+hc-spawn --name a-<slug>-judge --cwd /tmp/arena-<slug>-judge -- agy --model gemini-4-argon-high "<评审 prompt>"
 ```
 
 评审 prompt:
@@ -226,6 +217,6 @@ judge.md 包含:
 
 ## 收尾
 
-- 参赛者和评审交完稿后可以退出。arena tab 留着,由用户决定何时关闭(`herdr tab close <tab_id>`)。
+- 参赛者和评审交完稿后可以保留终端方便用户查看,或在用户确认后用 `hc kill <name> && hc rm <name>` 清理。
 - `/tmp/arena-<slug>/` 不删。用户要把方案存进仓库(例如 `docs/` 或 spec),等用户明确要求再做。
 - 不写实现代码。用户拍板后要实现,那是 arena 之外的下一步。

@@ -1,0 +1,132 @@
+#!/bin/sh
+# Launch a child agent/command in Herdr (herdr-core / hc) as a new non-split tab
+# in the current terminal's Space, keeping parent=$HC_TERMINAL_ID.
+#
+# Usage:
+#   hc-spawn --name <name> [--cwd <dir>] [--outlive-parent] [--label k=v]... -- <cmd> [args...]
+#
+# Guarantees:
+#   - Resolves the real herdr.space ID from `hc get "$HC_TERMINAL_ID" --json`.
+#   - Passes --bg and --label herdr.space=<id>, NEVER passes herdr.tab (no split).
+#   - Keeps default parent ($HC_TERMINAL_ID) and NEVER passes --rm (stays visible in sidebar).
+#   - Automatically inserts `--no-daemon` when launching `codex` if not already present.
+
+set -eu
+
+usage() {
+  cat >&2 <<'EOF'
+Usage: hc-spawn --name <name> [--cwd <dir>] [--outlive-parent] [--label k=v]... -- <cmd> [args...]
+EOF
+  exit 2
+}
+
+if [ -z "${HC_TERMINAL_ID:-}" ]; then
+  echo "hc-spawn: HC_TERMINAL_ID is not set (not running inside a Herdr terminal)" >&2
+  exit 1
+fi
+
+name=""
+cwd=""
+outlive=""
+extra_labels=""
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --name)
+      [ $# -ge 2 ] || usage
+      name="$2"
+      shift 2
+      ;;
+    --cwd)
+      [ $# -ge 2 ] || usage
+      cwd="$2"
+      shift 2
+      ;;
+    --outlive-parent)
+      outlive="1"
+      shift
+      ;;
+    --label)
+      [ $# -ge 2 ] || usage
+      case "$2" in
+        herdr.tab=*)
+          echo "hc-spawn: refusing herdr.tab label (would split the current tab)" >&2
+          exit 2
+          ;;
+      esac
+      extra_labels="${extra_labels}${extra_labels:+
+}$2"
+      shift 2
+      ;;
+    --)
+      shift
+      break
+      ;;
+    -h|--help)
+      usage
+      ;;
+    *)
+      echo "hc-spawn: unknown option '$1' (put command after --)" >&2
+      usage
+      ;;
+  esac
+done
+
+[ -n "$name" ] || { echo "hc-spawn: --name is required" >&2; usage; }
+[ $# -ge 1 ] || { echo "hc-spawn: command after -- is required" >&2; usage; }
+
+space="$(
+  hc get "$HC_TERMINAL_ID" --json | python3 -c '
+import json, sys
+data = json.load(sys.stdin)
+print((data.get("labels") or {}).get("herdr.space", ""))
+'
+)"
+
+if [ -z "$space" ]; then
+  echo "hc-spawn: warning: current terminal $HC_TERMINAL_ID has no herdr.space label" >&2
+fi
+
+# Auto-insert --no-daemon for codex so its commands stay inside hc.
+cmd="$1"
+shift
+cmd_base="$(basename "$cmd")"
+has_no_daemon=0
+if [ "$cmd_base" = "codex" ]; then
+  for arg in "$@"; do
+    if [ "$arg" = "--no-daemon" ]; then
+      has_no_daemon=1
+      break
+    fi
+  done
+fi
+
+set -- "$cmd" "$@"
+if [ "$cmd_base" = "codex" ] && [ "$has_no_daemon" -eq 0 ]; then
+  first="$1"
+  shift
+  set -- "$first" "--no-daemon" "$@"
+fi
+
+# Build hc run arguments safely using python3 execvp to preserve exact quoting.
+exec python3 - "$name" "$cwd" "$outlive" "$space" "$extra_labels" "$@" <<'PY'
+import os, sys
+
+name, cwd, outlive, space, extra_labels = sys.argv[1:6]
+cmd = sys.argv[6:]
+
+argv = ["hc", "run", "--bg", "--name", name]
+if cwd:
+    argv += ["--cwd", cwd]
+if outlive:
+    argv += ["--outlive-parent"]
+if space:
+    argv += ["--label", f"herdr.space={space}"]
+if extra_labels:
+    for line in extra_labels.splitlines():
+        if line:
+            argv += ["--label", line]
+argv += ["--"] + cmd
+
+os.execvp("hc", argv)
+PY
