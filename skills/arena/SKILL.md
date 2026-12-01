@@ -36,10 +36,10 @@ test -n "${HC_TERMINAL_ID:-}"
 
 | 角色 | CLI | 启动参数(`--` 之后,任务 prompt 放最后) |
 | --- | --- | --- |
-| 参赛者 `claude` | `claude` | `--effort high`(模型用 settings 默认:Opus 5.5) |
-| 参赛者 `gpt` | `codex` | `--no-daemon -m gpt-6.1-sol -c model_reasoning_effort="high"` |
+| 参赛者 `claude` | `claude` | `--effort high`(模型用 settings 默认,目前是 Fable 5.2) |
+| 参赛者 `gpt` | `codex` | `--no-daemon -m gpt-6.2-astra -c model_reasoning_effort="high"` |
 | 参赛者 `gemini` | `agy` | `--model gemini-4-carbon-medium` |
-| 交叉评审 `judge` | `agy` | `--model gemini-4-argon-high` |
+| 交叉评审 `judge` | `agy` | `--model gemini-4-neon-high` |
 
 **启动参数只指定模型和推理强度(Codex 必带 `--no-daemon`),不传任何权限、沙盒、审批相关参数**(`--permission-mode`、`-s`、`-a`、`--mode` 等)。用户的各 CLI 默认已是最高权限;额外传参只会把它们收紧,导致参赛者卡在审批上找用户要权限。「只读」靠 prompt 约束,再由 Phase F 的 `git status` 基线对比兜底。
 
@@ -94,7 +94,7 @@ test -n "${HC_TERMINAL_ID:-}"
 ```bash
 # 用 hc-spawn 自动继承当前终端的 herdr.space(不传 herdr.tab,保留默认 parent,codex 自动补 --no-daemon)
 hc-spawn --name a-<slug>-claude --cwd <repo-root> -- claude --effort high "<参赛者 prompt>"
-hc-spawn --name a-<slug>-gpt    --cwd <repo-root> -- codex --no-daemon -m gpt-6.1-sol -c model_reasoning_effort="high" "<参赛者 prompt>"
+hc-spawn --name a-<slug>-gpt    --cwd <repo-root> -- codex --no-daemon -m gpt-6.2-astra -c model_reasoning_effort="high" "<参赛者 prompt>"
 hc-spawn --name a-<slug>-gemini --cwd <repo-root> -- agy --model gemini-4-carbon-medium "<参赛者 prompt>"
 
 # 几秒后确认状态进入 working
@@ -152,7 +152,7 @@ hc get a-<slug>-<runner> --json      # status.state 不是 working
 3. 在当前 Space 下再开一个独立新 Tab 起评审,同样用 `hc get` 确认它真的进入 working:
 
 ```bash
-hc-spawn --name a-<slug>-judge --cwd /tmp/arena-<slug>-judge -- agy --model gemini-4-argon-high "<评审 prompt>"
+hc-spawn --name a-<slug>-judge --cwd /tmp/arena-<slug>-judge -- agy --model gemini-4-neon-high "<评审 prompt>"
 ```
 
 评审 prompt:
