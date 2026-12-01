@@ -1,7 +1,7 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "pstack-herdr",
-  "description": "pstack-herdr 的单插件 marketplace(Claude Code 和 Codex 共用)",
+  "description": "pstack-herdr 的 Claude Code marketplace",
   "owner": {
     "name": "DengNaichen"
   },

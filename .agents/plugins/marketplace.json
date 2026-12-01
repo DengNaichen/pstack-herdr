@@ -1,0 +1,15 @@
+{
+  "name": "pstack-herdr",
+  "interface": {
+    "displayName": "pstack-herdr"
+  },
+  "plugins": [
+    {
+      "name": "pstack-herdr",
+      "source": {
+        "source": "local",
+        "path": "./"
+      }
+    }
+  ]
+}

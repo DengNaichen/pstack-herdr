@@ -33,7 +33,8 @@
 
 | 文件 | Claude Code | Codex | agy |
 | --- | --- | --- | --- |
-| `.claude-plugin/plugin.json`、`marketplace.json` | ✔ | ✔ | |
+| `.claude-plugin/plugin.json`、`.claude-plugin/marketplace.json` | ✔ | | |
+| `.codex-plugin/plugin.json`、`.agents/plugins/marketplace.json` | | ✔ | |
 | `.antigravity-plugin/plugin.json` | | | ✔ |
 | `skills/` | ✔ | ✔ | ✔ |
 | `hooks/hooks.json`(`${CLAUDE_PLUGIN_ROOT}`,输出 Claude 格式) | ✔ | ✔ | |
