@@ -19,29 +19,32 @@
 
 ## 安装
 
-本仓库是一个插件,Claude Code、Codex、Antigravity(agy)三家都能直接安装。插件包含全部 skill、`hc-spawn` 启动器和 SessionStart hook,skill 名字带插件前缀(如 `pstack-herdr:arena`),和上游 pstack 一样。
+本仓库是一个插件,Claude Code、Codex、Antigravity(agy)、Cursor 都能直接安装。插件包含全部 skill、`hc-spawn` 启动器和 SessionStart hook,skill 名字带插件前缀(如 `pstack-herdr:arena`),和上游 pstack 一样。
 
 | 工具 | 安装 |
 | --- | --- |
 | Claude Code | `/plugin marketplace add DengNaichen/pstack-herdr`,再 `/plugin install pstack-herdr@pstack-herdr` |
 | Codex | `codex plugin marketplace add DengNaichen/pstack-herdr`,再 `codex plugin add pstack-herdr@pstack-herdr`;首次启动需在 Codex 交互界面信任插件的 hook |
 | agy | `agy plugin install https://github.com/DengNaichen/pstack-herdr` |
+| Cursor | 本地:`git clone https://github.com/DengNaichen/pstack-herdr ~/.cursor/plugins/local/pstack-herdr`,然后重启或 **Developer: Reload Window**;团队:Dashboard → Plugins & MCPs → New marketplace → Import from a repository |
 
 本地开发时把上面的 `DengNaichen/pstack-herdr` 换成克隆的路径;Claude Code 也可以 `claude --plugin-dir <clone>` 临时加载。
 
 ### 仓库里各家读哪些文件
 
-| 文件 | Claude Code | Codex | agy |
-| --- | --- | --- | --- |
-| `.claude-plugin/plugin.json`、`.claude-plugin/marketplace.json` | ✔ | | |
-| `.codex-plugin/plugin.json`、`.agents/plugins/marketplace.json` | | ✔ | |
-| `.antigravity-plugin/plugin.json` | | | ✔ |
-| `skills/` | ✔ | ✔ | ✔ |
-| `hooks/hooks.json`(`${CLAUDE_PLUGIN_ROOT}`,输出 Claude 格式) | ✔ | ✔ | |
-| `hooks.json`(仓库根,agy 格式,在插件目录里执行) | | | ✔ |
-| `bin/hc-spawn` 进 PATH | ✔ | 未发现支持 | 应该支持,未实测 |
+| 文件 | Claude Code | Codex | agy | Cursor |
+| --- | --- | --- | --- | --- |
+| `.claude-plugin/plugin.json`、`.claude-plugin/marketplace.json` | ✔ | | | |
+| `.codex-plugin/plugin.json`、`.agents/plugins/marketplace.json` | | ✔ | | |
+| `.antigravity-plugin/plugin.json` | | | ✔ | |
+| `.cursor-plugin/plugin.json`、`marketplace.json` | | | | ✔ |
+| `skills/` | ✔ | ✔ | ✔ | ✔ |
+| `hooks/hooks.json`(`${CLAUDE_PLUGIN_ROOT}`,输出 Claude 格式) | ✔ | ✔ | | |
+| `hooks.json`(仓库根,agy 格式,在插件目录里执行) | | | ✔ | |
+| `hooks/cursor-hooks.json`(Cursor 格式,`sessionStart`,在插件目录里执行;由 `.cursor-plugin/plugin.json` 的 `hooks` 指定) | | | | ✔ |
+| `bin/hc-spawn` 进 PATH | ✔ | 未发现支持 | 应该支持,未实测 | 文档未提,未实测 |
 
-Codex 里 `hc-spawn` 可能不在 PATH 上,skill 和分流规则会退回直接用 `hc run`;想在 Codex 里也用 `hc-spawn`,可以手动 `ln -s <clone>/bin/hc-spawn ~/.local/bin/hc-spawn`。
+Codex、Cursor 里 `hc-spawn` 可能不在 PATH 上,skill 和分流规则会退回直接用 `hc run`;想在这两家里也用 `hc-spawn`,可以手动 `ln -s <clone>/bin/hc-spawn ~/.local/bin/hc-spawn`。
 
 ### 从软链接安装迁移
 
@@ -52,4 +55,4 @@ Codex 里 `hc-spawn` 可能不在 PATH 上,skill 和分流规则会退回直接�
 
 ## Hooks
 
-`hooks/herdr-subagent-routing.sh` 是 SessionStart hook:在 Herdr 里(`HC_TERMINAL_ID` 已设置)把 [`herdr-subagent-routing.md`](hooks/herdr-subagent-routing.md) 的分流规则注入上下文,告诉 agent 什么时候用 Herdr 起 agent、什么时候用原生子 agent;不在 Herdr 里不注入。规则正文只改这一个 md。脚本的参数 `claude|codex|agy` 只决定输出格式(Claude 和 Codex 相同)。
+`hooks/herdr-subagent-routing.sh` 是 SessionStart hook:在 Herdr 里(`HC_TERMINAL_ID` 已设置)把 [`herdr-subagent-routing.md`](hooks/herdr-subagent-routing.md) 的分流规则注入上下文,告诉 agent 什么时候用 Herdr 起 agent、什么时候用原生子 agent;不在 Herdr 里不注入。规则正文只改这一个 md。脚本的参数 `claude|codex|agy|cursor` 只决定输出格式(Claude 和 Codex 相同;Cursor 是 `additional_context`)。

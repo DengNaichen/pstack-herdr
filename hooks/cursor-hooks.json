@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [
+      {
+        "command": "sh ./hooks/herdr-subagent-routing.sh cursor",
+        "timeout": 10
+      }
+    ]
+  }
+}

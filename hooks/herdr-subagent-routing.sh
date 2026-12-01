@@ -1,6 +1,6 @@
 #!/bin/sh
 # SessionStart hook: inside Herdr, inject the subagent routing rule.
-# Usage: herdr-subagent-routing.sh claude|codex|agy
+# Usage: herdr-subagent-routing.sh claude|codex|agy|cursor
 # Outside Herdr it injects nothing.
 set -u
 
@@ -22,6 +22,8 @@ fmt, path = sys.argv[1], sys.argv[2]
 text = open(path, encoding="utf-8").read().strip()
 if fmt == "agy":
     out = {"injectSteps": [{"systemMessage": {"systemMessage": text}}]}
+elif fmt == "cursor":
+    out = {"additional_context": text}
 else:  # claude, codex
     out = {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": text}}
 print(json.dumps(out, ensure_ascii=False))

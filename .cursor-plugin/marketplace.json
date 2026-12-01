@@ -1,0 +1,16 @@
+{
+  "name": "pstack-herdr",
+  "owner": {
+    "name": "DengNaichen"
+  },
+  "metadata": {
+    "description": "pstack-herdr 的单插件 marketplace(Cursor)"
+  },
+  "plugins": [
+    {
+      "name": "pstack-herdr",
+      "source": "./",
+      "description": "poteto/pstack 的个人改编版,适配 Herdr 多模型环境"
+    }
+  ]
+}
