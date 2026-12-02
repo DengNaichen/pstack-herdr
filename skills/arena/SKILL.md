@@ -49,6 +49,17 @@ test -n "${HC_TERMINAL_ID:-}"
 - **评审不能和任何参赛者是同一个模型**,否则它在给自己打分。
 - 评审是纯判断活,模型和推理强度往高开;参赛者可以按需降档。
 
+### 其他 skill 用的角色
+
+poteto-mode 的 playbook 和其他 skill 按角色起 agent,模型也在这里定:
+
+| 角色 | 用谁 |
+| --- | --- |
+| 实现者(写代码:feature、refactoring、bug-fix、perf) | 和主持人不同家族。主持人是 Claude 时用 `codex`,参数同参赛者 `gpt`;主持人是 Codex 或 agy 时用 `claude`,参数同参赛者 `claude` |
+| 判断、写文字、review diff | 主持人自己,不另起 agent |
+| 只读探索、解析大文件 | 主持人所在工具的原生子 agent |
+| 评审团(第二意见、批评) | 上面三位参赛者,外加评审 |
+
 ## 开局
 
 先开一个 todolist,一个阶段一项:
