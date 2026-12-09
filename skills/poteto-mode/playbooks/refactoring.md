@@ -7,7 +7,7 @@
 1. 先钉住行为契约。用 **how** skill 看受影响的子系统,弄清契约,然后在动结构之前写一个特征测试、快照或等价性检查,把当前行为记下来。有了它,「这只是重构」才是一个能检查的说法(**principle-prove-it-works**)。这块没有测试覆盖,就先写钉子再动结构。类型检查和 lint 不算钉子。
 2. 说出目标形状。如果今天从头写,模块布局、类型、调用图应该是什么样(**principle-foundational-thinking**、**principle-redesign-from-first-principles**)。目标跨函数边界的,动之前先跑 **architect** skill 探索形状。
 3. 先减后加。引入新形状之前,删冗余、合并只有一个调用方的包装、去掉多余的校验、清掉孤立的引用(**principle-subtract-before-you-add**)。只发布能到达目标形状的最小改动(**principle-laziness-protocol**)。「也许有用」的顺手清理要撤掉,不要留着。
-4. 小步移动,每一步都让钉子保持绿色。API 改形状时,同一波迁移所有调用方并删掉旧 API(**principle-migrate-callers-then-delete-legacy-apis**)。不要兼容垫片,不要新旧两条路并存。每次改名都对着真实文件抽查;字符串、文档、反向引用里的用法很容易漏。机械性的修改交给实现者(见 SKILL.md「子 agent」),范围写具体(文件路径、要移动的名字、要保持的行为);自己 review diff。
+4. 小步移动,每一步都让钉子保持绿色。API 改形状时,同一波迁移所有调用方并删掉旧 API(**principle-migrate-callers-then-delete-legacy-apis**)。不要兼容垫片,不要新旧两条路并存。每次改名都对着真实文件抽查;字符串、文档、反向引用里的用法很容易漏。机械性的修改交给 Debug 与重构实现者(见 SKILL.md「子 agent」),范围写具体(文件路径、要移动的名字、要保持的行为);自己 review diff。
 5. 在真实产物上证明行为没变,不要「能编译」就算(**principle-prove-it-works**)。改动大的,跑等价性检查:比对新旧输出的脚本、对新代码重放录下的基线,或在**对应界面**上冒烟跑一遍。验证自己做,不信实现者「看起来没问题」的总结。
 6. 确认这次改动值得。成功的标准是读者负担变小(**principle-minimize-reader-load**):问题到答案之间的层数更少,隐藏状态更少,没有第二个使用方的间接层更少。diff 没有在任何地方减轻读者负担,就撤掉。
 7. rebase 成讲得通的小而有序的 commit:先一个删减的 commit,再调整形状,再做后续清理,这样一次 revert 只撤一片。按 **sequence-verifiable-units** 原则排,每片都保持绿色再做下一片。走 **Opening a PR**。

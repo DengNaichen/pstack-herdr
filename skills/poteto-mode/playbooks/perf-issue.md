@@ -4,7 +4,7 @@
 
 1. 在**对应界面**上采一份基线 trace。
 2. 用 `how` 给假设打底;没跑过之前不要断言性能上限。
-3. 根据 trace 规划修复。跨函数边界的先跑 `architect`。把实现交给实现者(见 SKILL.md「子 agent」);review diff。再采一份修复后的 trace。
+3. 根据 trace 规划修复。跨函数边界的先跑 `architect`。把修复交给 Debug 与重构实现者(见 SKILL.md「子 agent」);review diff。再采一份修复后的 trace。
    按 **sequence-verifiable-units** 原则,验完一次尝试再试下一次。
 4. 解析并比较两份产物(JSON 导进 sqlite,做 diff)。「无法确定」或换了界面不算通过,要标出来。
 5. 在 PR 里引用测量结果。

@@ -113,9 +113,9 @@ Source control is always available through git and `gh`. For the other six, clas
 
 Aim for a complete **coverage map**, not a minimal one. A null result from an issue tracker is evidence the decision was not ticketed, a useful fact in itself. Document the null, don't skip the search.
 
-Launch all matching investigators in a single message so they run concurrently. One investigator per category lets each specialize in one tool's query vocabulary and result shape. Don't ask one agent to cover multiple MCPs.
+Launch all matching investigators in parallel via Herdr (`hc-spawn`) rather than native subagents. One investigator per category lets each specialize in one tool's query vocabulary and result shape. Don't ask one agent to cover multiple MCPs.
 
-Subagent config (each): a subagent of your own tool **with MCP access**. Do not use a read-only or restricted mode that strips MCP tools; that disables MCP-backed investigators entirely. Investigators still shouldn't write anything. That's a posture, not a sandbox.
+Investigator config (each): use the read-only exploration role in the **arena** skill's model table, keeping the **same CLI as the current session** so every investigator inherits this session's MCP servers (don't pass sandbox or restricted flags that strip MCP tools; investigators still shouldn't write anything, as a posture rather than a sandbox). Follow the Herdr routing rule: one new non-split tab per category, confirm `working` with `hc get`, have each investigator write its cited findings (or null result) to `/tmp/why-<slug>/<category>.md`, wait with `hc wait --children all` (done = file non-empty and agent not `working`), read the files, and clean up the read-only investigator tabs with `hc kill <name> && hc rm <name>`. Without Herdr (`HC_TERMINAL_ID` unset), run the category searches sequentially in the current session rather than spawning native subagents.
 
 Each investigator gets:
 1. The base prompt from `references/investigator-prompt.md`
@@ -151,26 +151,26 @@ Only skip with an **explicit, written justification** that goes in the final "So
 - **No MCP is available for that category** in this environment. Flag this as a gap, not a choice. Example: "Real-time team chat skipped. No matching MCP available, so the conversational record was not searchable."
 - **The source is provably irrelevant**, not just "probably irrelevant." A high bar. Example: "Error / exception tracking skipped. Target is a build-time script with no runtime code path." Not "probably not in error tracking, it's a feature not an error."
 
-"It's pure feature code, error tracking won't have anything" is **not** sufficient, and neither is "I doubt long-form docs would have this." Run the search; let the null result speak. The cost of an investigator returning empty is one subagent. The cost of missing a design doc that actually exists is a wrong answer.
+"It's pure feature code, error tracking won't have anything" is **not** sufficient, and neither is "I doubt long-form docs would have this." Run the search; let the null result speak. The cost of an investigator returning empty is one lightweight tab. The cost of missing a design doc that actually exists is a wrong answer.
 
 If your scope assessment suggests a single-commit trivial target where the PR description already contains the complete answer, you may answer inline **only after** confirming all seven available category searches would be redundant. Say so explicitly. This should be rare.
 
 ## Step 4. Synthesize
 
-Spawn one synthesizer subagent of your own tool, with MCP access. Its quality check spot-verifies citations, which can require MCP access; a mode that strips MCPs defeats that.
+Once all investigators finish and you have read their files (and cleaned up their read-only tabs), synthesize the findings yourself in the main session. You already have MCP access to spot-verify key citations, and synthesis plus epistemic calibration belongs to the host.
 
-The synthesizer gets:
-1. The investigator findings, including any null results and any categories skipped with justification
+Work from:
+1. The investigator findings from `/tmp/why-<slug>/*.md`, including any null results and any categories skipped with justification
 2. The code anchor from Step 2 (file paths, symbols, commit hashes, PR numbers, ticket IDs)
 3. The user's original question
 4. The epistemics framework from `references/epistemics.md`
-5. The synthesizer prompt template from `references/synthesizer-prompt.md`
+5. The synthesizer format and rules from `references/synthesizer-prompt.md`
 
-Its job is the final output: a confidence-weighted, evidence-cited narrative with clearly separated "what we know" and "what we're inferring" sections, plus honest acknowledgment of gaps and null-result sources.
+Produce a confidence-weighted, evidence-cited narrative with clearly separated "what we know" and "what we're inferring" sections, plus honest acknowledgment of gaps and null-result sources.
 
 ## Step 5. Present
 
-Take the synthesizer's output and present it to the user. You may lightly edit for clarity or add context from the conversation, but **do not rewrite the confidence language**. The epistemic framing is the product. Dropping the hedges to sound more authoritative is the exact failure mode this skill exists to prevent.
+Present the synthesis to the user and **do not drop the confidence language**. The epistemic framing is the product. Dropping hedges to sound more authoritative is the exact failure mode this skill exists to prevent.
 
 ## Output Format
 

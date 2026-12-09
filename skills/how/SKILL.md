@@ -27,10 +27,10 @@ Identify the scope. If ambiguous, state your best-guess interpretation before ex
 
 **Assess complexity to decide the approach:**
 
-- **Simple** (a single module, a small utility, a narrow question like "how does function X work"): skip explorer agents; the explainer explores and explains in a single pass. Go to Step 2b.
-- **Complex** (a subsystem spanning multiple files/services, a cross-cutting feature, a full architectural overview): spawn parallel explorer agents first, then hand off to the explainer. Go to Step 2a.
+- **Simple** (a single module, a small utility, a narrow question like "how does function X work"): skip explorer agents; explore and explain directly in the current session. Go to Step 2b.
+- **Complex** (a subsystem spanning multiple files/services, a cross-cutting feature, a full architectural overview): fan out parallel read-only explorer tabs in Herdr first, then synthesize in the main session. Go to Step 2a.
 
-When in doubt, lean simple. You can always spawn explorers if the explainer hits a wall.
+When in doubt, lean simple. You can always spawn explorers if you hit a wall.
 
 ### Step 2a. Explore (complex questions only)
 
@@ -42,36 +42,36 @@ Decompose the question into 2-4 parallel exploration angles, each a distinct sli
 
 The right decomposition depends on the question. Use your judgment. Narrow questions: 2 explorers is fine. Broad subsystems: up to 4.
 
-Spawn all explorers in a single message, using your own tool's read-only subagents. One model family is fine here; explorers gather facts, they don't judge.
+Launch all explorers in parallel via Herdr (`hc-spawn`), using the read-only exploration role in the **arena** skill's model table rather than native subagents. Follow the Herdr routing rule: one new non-split tab per explorer, model and effort only, confirm each enters `working` with `hc get`, and have each explorer write its findings to `/tmp/how-<slug>/explorer-<n>.md`. Wait with `hc wait --children all` (done = file non-empty and agent not `working`). Read the files, then clean up the explorer tabs with `hc kill <name> && hc rm <name>`. Without Herdr (`HC_TERMINAL_ID` unset), explore inline in the current session.
 
-Each explorer gets the same base prompt from `references/explorer-prompt.md` plus a specific exploration angle naming its slice. Each explorer should:
+Each explorer gets the same base prompt from `references/explorer-prompt.md` plus a specific exploration angle naming its slice and output file path. Each explorer should:
 - Start broad: Glob for relevant directories, Grep for key types/interfaces/class names
 - Follow the thread: from an entry point, trace the call chain (callers, callees, data flow, type definitions)
 - Read the actual code, don't guess from file names
 - Stop when it can describe the full path from input to output (or trigger to effect) without hand-waving any step
 - Note things that are surprising, non-obvious, or that a newcomer would get wrong
 
-Each explorer returns structured findings: components found, flow traced, files read, anything non-obvious. Overlap between explorers is fine; the explainer reconciles.
+Each explorer returns structured findings in its file: components found, flow traced, files read, anything non-obvious. Overlap between explorers is fine; you reconcile them in Step 3.
 
 Then proceed to Step 3.
 
 ### Step 2b. Direct Explain (simple questions)
 
-Spawn a single read-only subagent of your own tool that explores and explains in one pass.
+Explore and explain directly in the current session in one pass, without spawning native subagents or Herdr tabs.
 
-The agent does its own exploration (Glob, Grep, Read) and writes the explanation directly. Read `references/explainer-prompt.md` for the communication style and output format. Same structure, just no explorer findings as input.
+Do your own exploration (Glob, Grep, Read) and write the explanation directly. Read `references/explainer-prompt.md` for the communication style and output format. Same structure, just no explorer findings as input.
 
 Proceed to Step 4.
 
 ### Step 3. Synthesize (complex questions only)
 
-Once all explorers return, spawn a single read-only subagent of your own tool to synthesize their findings into one coherent explanation.
+Once all explorers finish and you have read their files (and cleaned up their read-only tabs), synthesize their findings yourself in the main session into one coherent explanation.
 
-The explainer gets all explorers' findings and writes the human-facing explanation (output format below). Read `references/explainer-prompt.md` for the full prompt template. The explainer reconciles overlapping findings, resolves contradictions, and weaves the slices into a unified picture.
+Read `references/explainer-prompt.md` for the full style and structure guide. Reconcile overlapping findings, resolve contradictions, and weave the slices into a unified picture.
 
 ### Step 4. Present
 
-Present the explainer's output to the user. You may lightly edit for clarity or add context from the conversation, but don't substantially rewrite. The explainer's communication is the product.
+Present the explanation to the user.
 
 ### Output Format
 

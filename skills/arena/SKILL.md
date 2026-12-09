@@ -45,20 +45,27 @@ test -n "${HC_TERMINAL_ID:-}"
 
 改模型只改这张表。规则:
 
-- **评审必须和主持人不同家族。** 默认评审用 `agy`;主持人自己是 agy 时,评审改用 `codex`(选一个不在参赛者里的 GPT 模型)。
+- **评审必须和主持人不同家族。** 非 `agy` 主持时评审用 `agy` (`--model gemini-4-neon-high`);主持人是 `agy` 时评审改用 `codex` (`--no-daemon -m gpt-6.2-sol -c model_reasoning_effort="high"`),既和主持人不同家族,也不和参赛者 `gpt-6.2-astra` 重合。
 - **评审不能和任何参赛者是同一个模型**,否则它在给自己打分。
 - 评审是纯判断活,模型和推理强度往高开;参赛者可以按需降档。
 
-### 其他 skill 用的角色
+### 日常与其他 skill 用的角色
 
-poteto-mode 的 playbook 和其他 skill 按角色起 agent,模型也在这里定:
+poteto-mode 的 playbook 和其他 skill 按角色起 agent,模型也在这里定。默认日常以 `agy`(Gemini Neon)为主控,所有子任务经 Herdr(`hc-spawn`)起独立 Tab,不用当前工具的原生子 agent:
 
-| 角色 | 用谁 |
-| --- | --- |
-| 实现者(写代码:feature、refactoring、bug-fix、perf) | 和主持人不同家族。主持人是 Claude 时用 `codex`,参数同参赛者 `gpt`;主持人是 Codex 或 agy 时用 `claude`,参数同参赛者 `claude` |
-| 判断、写文字、review diff | 主持人自己,不另起 agent |
-| 只读探索、解析大文件 | 主持人所在工具的原生子 agent |
-| 评审团(第二意见、批评) | 上面三位参赛者,外加评审 |
+| 角色 | CLI 与启动参数 | 干什么 |
+| --- | --- | --- |
+| 主控 / 主持人 | 当前会话(日常为 `agy` Neon),不另起 agent | 对话、规划、拆任务、控实现者、写文字、review diff、汇总判断 |
+| 只读探索与上下文压缩 | `agy --model gemini-4-hydrogen-medium` | `how` 探索、`why` 调查、解析大日志/trace/历史会话、扫描影响面;读完产出文件后清理 Tab |
+| 常规实现者 | `codex --no-daemon -m gpt-6.2-sol -c model_reasoning_effort="high"` | 正常写代码:常规 feature、明确需求的实现、补测试 |
+| Debug 与重构实现者 | `codex --no-daemon -m gpt-6.2-astra -c model_reasoning_effort="medium"` | 正常 debug、结构重构;疑难硬骨头或跨模块复杂改动升到 `model_reasoning_effort="high"` |
+| UI 实机验证(按需) | `codex --no-daemon -m gpt-6.1-terra -c model_reasoning_effort="medium"` | 有图形界面时的定向复现、冒烟点击、视觉核对(给定路径或 feature map 跑一圈) |
+| 评审团(第二意见、批评) | 上面三位参赛者,外加评审 | `arena`、`interrogate`、`how` 批评模式、`show-me-your-work` |
+
+补充规则:
+
+- 两三次 grep/read 就能看完的短查询留在主会话直接做,不起 Tab。
+- `why` 依赖当前会话的 MCP,如果主会话不是 `agy`,调查员起和主会话同 CLI 的轻量模型以保住 MCP。
 
 ## 开局
 
@@ -160,7 +167,7 @@ hc get a-<slug>-<runner> --json      # status.state 不是 working
 
 1. **建评审专用目录** `/tmp/arena-<slug>-judge/`,只放 `brief.md`、`rubric.md` 和匿名副本。不要让评审在 `/tmp/arena-<slug>/` 里工作 —— 那里的 `proposals/<runner>.md` 带着模型名,评审一 `ls` 匿名就失效。
 2. 把方案复制成匿名副本:`proposals/<runner>.md` → `A.md`、`B.md`、`C.md`,顺序打乱,并去掉能暴露模型或公司的字样(自称、署名、工具名)。对应关系写进 `/tmp/arena-<slug>/mapping.txt`。
-3. 在当前 Space 下再开一个独立新 Tab 起评审,同样用 `hc get` 确认它真的进入 working:
+3. 在当前 Space 下再开一个独立新 Tab 起评审,同样用 `hc get` 确认它真的进入 working(下面是非 `agy` 主持的示例;主持人是 `agy` 时按上面模型表换用 `codex` 评审):
 
 ```bash
 hc-spawn --name a-<slug>-judge --cwd /tmp/arena-<slug>-judge -- agy --model gemini-4-neon-high "<评审 prompt>"
