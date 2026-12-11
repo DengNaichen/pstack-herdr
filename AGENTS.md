@@ -10,8 +10,9 @@
 
 ## 只写一处的东西
 
-- **模型表**只在 `skills/arena/SKILL.md`。其他 skill 引用它,不要再抄一份模型名。改之前用 `agy models`、`grok models` 和 `~/.codex/models_cache.json` 核对模型还在。表里 `routing:start` 到 `routing:end` 之间是日常路由,hook 脚本在会话开始时把它摘出来注入,标记不要删。
-- **Herdr 启动规则**的正文只在 `hooks/herdr-subagent-routing.md`。
+- **日常模型路由**(哪类活派给哪个模型)和 **Herdr 启动规则**的正文只在 `hooks/herdr-subagent-routing.md`,SessionStart hook 把它注入每个会话。
+- **arena 参赛者和评审的模型**只在 `skills/arena/SKILL.md`。
+- 其他 skill 引用这两处,不要再抄一份模型名。改之前用 `agy models`、`grok models` 和 `~/.codex/models_cache.json` 核对模型还在。
 - **hook 的输出格式**只在 `hooks/herdr-subagent-routing.sh`,按参数 `claude|codex|agy|cursor` 区分。
 
 ## 和上游的关系

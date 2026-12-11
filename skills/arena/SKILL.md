@@ -49,30 +49,7 @@ test -n "${HC_TERMINAL_ID:-}"
 - **评审不能和任何参赛者是同一个模型**,否则它在给自己打分。
 - 评审是纯判断活,模型和推理强度往高开;参赛者可以按需降档。
 
-### 日常与其他 skill 用的角色
-
-poteto-mode 的 playbook 和其他 skill 按角色起 agent,模型也在这里定。SessionStart hook 把 `routing:start` 到 `routing:end` 之间的内容原样注入每个会话,所以改这里就是改日常路由。
-
-<!-- routing:start -->
-用户日常不指定模型:按任务类型在下表对号入座,对不上的归最接近的一行;用户点名模型时听用户的。默认日常以 `agy`(Gemini Neon)为主控,所有子任务经 Herdr(`hc-spawn`)起独立 Tab,不用当前工具的原生子 agent:
-
-| 角色 | CLI 与启动参数 | 干什么 |
-| --- | --- | --- |
-| 主控 / 主持人 | 当前会话(日常为 `agy` Neon),不另起 agent | 对话、规划、拆任务、控实现者、写文字、review diff、汇总判断 |
-| 只读探索与上下文压缩 | `agy --model gemini-4-hydrogen-medium` | `how` 探索、`why` 调查、解析大日志/trace/历史会话、扫描影响面;读完产出文件后清理 Tab |
-| 文字、多模态与批量处理 | `agy --model gemini-4-hydrogen-medium` | 摘要、提取、改写、翻译等文字活;读图片、PDF、音视频;同一种处理要跑很多份的批量活 |
-| 常规实现者 | `grok -m grok-4.7 --reasoning-effort high` | 正常写代码:常规 feature、明确需求的实现、补测试 |
-| 常规实现者(Grok 余量不足时) | `codex --no-daemon -m gpt-6.2-sol -c model_reasoning_effort="high"` | 同上;Grok 周额度余量低于 40% 时由它来做(见补充规则) |
-| Debug 与重构实现者 | `codex --no-daemon -m gpt-6.2-astra -c model_reasoning_effort="medium"` | 正常 debug、结构重构;疑难硬骨头或跨模块复杂改动升到 `model_reasoning_effort="high"` |
-| 视觉与 UI 实机验证(按需) | `codex --no-daemon -m gpt-6.1-terra -c model_reasoning_effort="medium"` | 看截图和设计稿、computer use;有图形界面时的定向复现、冒烟点击、视觉核对(给定路径或 feature map 跑一圈) |
-| 评审团(第二意见、批评) | 上面三位参赛者,外加评审 | `arena`、`interrogate`、`how` 批评模式、`show-me-your-work` |
-
-补充规则:
-
-- 两三次 grep/read 就能看完的短查询留在主会话直接做,不起 Tab。
-- `why` 依赖当前会话的 MCP,如果主会话不是 `agy`,调查员起和主会话同 CLI 的轻量模型以保住 MCP。
-- 派常规实现者之前先跑 `grok usage --json` 看 `usedPercent`:不超过 60(余量至少 40%)用 Grok;超过 60 或查不到就不启动 Grok,用 Sol。只在启动前查这一次,已经在跑的 Grok 实现者让它做完。
-<!-- routing:end -->
+日常干活(写代码、debug、探索、文字处理、UI 验证)用哪个模型不在这里定:它在 SessionStart hook 注入的「模型路由」里,正文是 `hooks/herdr-subagent-routing.md`。这张表只管 arena 的参赛者和评审。
 
 ## 开局
 
