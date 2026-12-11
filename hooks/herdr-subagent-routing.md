@@ -4,8 +4,9 @@
 - 两三次 grep/read 就能看完的短查询
 - 对话、规划、判断、写文字、review diff
 
-其余需要另起 agent 的活一律用 Herdr(统一用 `hc-spawn --name <名字> [--cwd <目录>] -- <agent> "<任务>"`,没有 `hc-spawn` 时先用 `hc get "$HC_TERMINAL_ID" --json` 取出 `.labels["herdr.space"]` 真实 ID,再执行 `hc run --bg --name <名字> --label herdr.space=<真实ID> ... -- <agent> "<任务>"`;角色和具体模型查 `arena` skill 的模型表):
-- 写代码、debug、重构、UI 实机验证、多视角评审
+其余需要另起 agent 的活一律用 Herdr(统一用 `hc-spawn --name <名字> [--cwd <目录>] -- <agent> "<任务>"`,没有 `hc-spawn` 时先用 `hc get "$HC_TERMINAL_ID" --json` 取出 `.labels["herdr.space"]` 真实 ID,再执行 `hc run --bg --name <名字> --label herdr.space=<真实ID> ... -- <agent> "<任务>"`;用哪个模型不用问用户,按任务类型从本规则末尾的「模型路由」里选,末尾没有就查 `arena` skill 的模型表):
+- 写代码、debug、重构、视觉与 UI 实机验证、多视角评审
+- 文字处理、多模态内容、批量处理
 - 需要隔离上下文或并行扇出的只读探索、影响面扫描、大日志/trace/历史会话解析
 - 多个 agent 同时写代码:每个写代码的 agent 各开一个 worktree(见 `herdr-parallel-tasks`);只有一个在写就用当前 checkout
 
