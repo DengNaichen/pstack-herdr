@@ -1,33 +1,38 @@
 #!/bin/sh
-# SessionStart hook: inside Herdr, inject the subagent routing rule, followed by
-# the model routing tables rendered from models.json at the plugin root.
-# Usage: herdr-subagent-routing.sh claude|codex|agy|cursor
-# Outside Herdr it injects nothing.
+# SessionStart hook for Antigravity (agy): inside Herdr, inject the subagent
+# routing rule, followed by the model routing tables rendered from models.json
+# at the plugin root. It injects nothing outside Herdr, and nothing into an agy
+# that another terminal launched: that one is a worker, not the host.
 set -u
 
-format="${1:-claude}"
 cat >/dev/null 2>&1 || true   # drain the hook payload on stdin
 
-empty() { [ "$format" = agy ] && printf '{}\n'; exit 0; }
+empty() { printf '{}\n'; exit 0; }
 
 [ -n "${HC_TERMINAL_ID:-}" ] || empty
 command -v python3 >/dev/null 2>&1 || empty
 
-script_dir=$(cd "$(dirname "$0")" && pwd -P)
-rule="$script_dir/herdr-subagent-routing.md"
-[ -f "$rule" ] || empty
+root=$(cd "$(dirname "$0")/.." && pwd -P)
+[ -f "$root/hooks/herdr-subagent-routing.md" ] || empty
 
-exec python3 - "$format" "$rule" "$script_dir/../models.json" <<'PY'
-import json, sys
-fmt, path, models_path = sys.argv[1:4]
-text = open(path, encoding="utf-8").read().strip()
+exec python3 - "$root" <<'PY'
+import json, os, shutil, subprocess, sys
+root = sys.argv[1]
 
-# Tell the host which CLI it is, so it recognises its own launch commands in
-# the table. Claude and Codex share one hooks file, so they get no line.
-host = {"agy": "agy", "cursor": "grok"}.get(fmt)
-if host:
-    text += (f"\n\n当前会话的 CLI 是 `{host}`。表里以 `{host}` 开头的启动命令,"
-             f"是让你经 `hc-spawn` 另起一个新的 `{host}` 进程,不是你自己接着做。")
+try:
+    me = subprocess.run(["hc", "get", os.environ["HC_TERMINAL_ID"], "--json"],
+                        capture_output=True, text=True, timeout=5)
+    is_worker = bool(json.loads(me.stdout).get("parent"))
+except (OSError, ValueError, subprocess.SubprocessError):
+    is_worker = False   # can't tell: treat as the host
+if is_worker:
+    print("{}")
+    sys.exit(0)
+
+text = open(f"{root}/hooks/herdr-subagent-routing.md", encoding="utf-8").read().strip()
+
+if not shutil.which("hc-spawn"):
+    text += f"\n\n`hc-spawn` 不在 PATH 上,用绝对路径 `{root}/bin/hc-spawn`。"
 
 def table(group):
     lines = [group["intro"], "", "| 角色 | 启动命令 | 干什么 |", "| --- | --- | --- |"]
@@ -40,17 +45,13 @@ def table(group):
         lines += ["", "补充规则:", ""] + [f"- {rule}" for rule in group["rules"]]
     return "\n".join(lines)
 
+models_path = f"{root}/models.json"
 try:
     models = json.load(open(models_path, encoding="utf-8"))
     text += "\n\n## 模型路由\n\n" + table(models["daily"])
     text += "\n\n## arena 的参赛者与评审\n\n" + table(models["arena"])
 except (OSError, ValueError, KeyError) as err:
     text += f"\n\n模型路由没读到({models_path}: {err})。派活前告诉用户,不要自己猜模型。"
-if fmt == "agy":
-    out = {"injectSteps": [{"systemMessage": {"systemMessage": text}}]}
-elif fmt == "cursor":
-    out = {"additional_context": text}
-else:  # claude, codex
-    out = {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": text}}
-print(json.dumps(out, ensure_ascii=False))
+
+print(json.dumps({"injectSteps": [{"systemMessage": {"systemMessage": text}}]}, ensure_ascii=False))
 PY

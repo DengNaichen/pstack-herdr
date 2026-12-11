@@ -3,7 +3,7 @@
     "SessionStart": [
       {
         "type": "command",
-        "command": "sh ./hooks/herdr-subagent-routing.sh agy",
+        "command": "sh ./hooks/herdr-subagent-routing.sh",
         "timeout": 10
       }
     ]

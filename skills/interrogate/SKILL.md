@@ -14,7 +14,7 @@ disable-model-invocation: true
 | Gemini(agy) | 读 Codex 的发现,筛掉过度防御的 | `gemini.md` |
 | Claude | 架构评审 | `claude.md` |
 
-模型和推理强度用 **arena** skill 模型表里的:Codex、Claude 用参赛者那一行,Gemini 用评审那一行。启动规则按 Herdr 分流规则(`hc-spawn`,独立 Tab,沿用默认权限)。
+模型和推理强度用 **arena** skill 模型表里的:三家都用各自参赛者那一行。启动规则按 Herdr 分流规则(`hc-spawn`,独立 Tab,沿用默认权限)。
 
 不在 Herdr 里(`HC_TERMINAL_ID` 未设置)就停下来说明,不要用同一家的子 agent 代替。
 
