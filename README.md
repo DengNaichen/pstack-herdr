@@ -8,7 +8,7 @@
 
 | skill | 调用方式 | 相对上游的改动 |
 | --- | --- | --- |
-| `arena` | 自动可见,也可 `/pstack-herdr:arena` | 重写:只做方案;任一 agent 主持,多家模型经 `hc-spawn` / `hc run` 各自开独立 Tab 跑;匿名评审(`agy` 主持时明确落到 `codex` 评审);模型表只管参赛者和评审,日常模型路由搬到了 SessionStart hook |
+| `arena` | 自动可见,也可 `/pstack-herdr:arena` | 重写:只做方案;任一 agent 主持,多家模型经 `hc-spawn` / `hc run` 各自开独立 Tab 跑;匿名评审(`agy` 主持时明确落到 `codex` 评审);skill 里不再写模型名,参赛者和评审的模型来自 `models.json`,由 SessionStart hook 注入 |
 | `architect` | `/pstack-herdr:architect` 手动 | 模型用 arena 的表 |
 | `interrogate` | `/pstack-herdr:interrogate` 手动 | 重写:不再是几家模型拿同一份 prompt;改成 Codex 找问题、Gemini 筛掉过度防御的、Claude 看架构,经 Herdr 各开独立 Tab |
 | `how` | 自动可见 | 简单问题主会话直答;复杂探索经 Herdr 起只读探索 Tab(不用原生子 agent),主会话综合;批评模式经 Herdr 起多家模型 |
@@ -43,6 +43,7 @@
 | `.antigravity-plugin/plugin.json` | | | ✔ | |
 | `.cursor-plugin/plugin.json`、`marketplace.json` | | | | ✔ |
 | `skills/` | ✔ | ✔ | ✔ | ✔ |
+| `models.json`(模型路由,hook 脚本读它) | ✔ | ✔ | ✔ | ✔ |
 | `hooks/hooks.json`(`${CLAUDE_PLUGIN_ROOT}`,输出 Claude 格式) | ✔ | ✔ | | |
 | `hooks.json`(仓库根,agy 格式,在插件目录里执行) | | | ✔ | |
 | `hooks/cursor-hooks.json`(Cursor 格式,`sessionStart`,在插件目录里执行;由 `.cursor-plugin/plugin.json` 的 `hooks` 指定) | | | | ✔ |
@@ -75,4 +76,4 @@ Codex、Cursor 里 `hc-spawn` 可能不在 PATH 上,skill 和分流规则会退�
 
 ## Hooks
 
-`hooks/herdr-subagent-routing.sh` 是 SessionStart hook:在 Herdr 里(`HC_TERMINAL_ID` 已设置)把 [`herdr-subagent-routing.md`](hooks/herdr-subagent-routing.md) 的分流规则注入上下文,告诉 agent 哪些留主会话直接做、其余一律经 Herdr 起独立 Tab(不用原生子 agent)及只读 Tab 清理规则;不在 Herdr 里不注入。规则正文只改这一个 md。这个 md 的后半段是日常模型路由:每类活(常规实现默认 Grok、周额度余量低于 40% 时改派 Codex,debug/重构,视觉与 UI 验证,文字与批量处理,只读探索)派给哪个模型,所以不调用任何 skill、主控是哪一家,agent 都按它派活。脚本的参数 `claude|codex|agy|cursor` 只决定输出格式(Claude 和 Codex 相同;Cursor 是 `additional_context`)。
+`hooks/herdr-subagent-routing.sh` 是 SessionStart hook:在 Herdr 里(`HC_TERMINAL_ID` 已设置)把 [`herdr-subagent-routing.md`](hooks/herdr-subagent-routing.md) 的分流规则注入上下文,告诉 agent 哪些留主会话直接做、其余一律经 Herdr 起独立 Tab(不用原生子 agent)及只读 Tab 清理规则;不在 Herdr 里不注入。规则正文只改这一个 md。脚本接着把根目录 [`models.json`](models.json) 渲染成两张表接在规则后面:日常模型路由(常规实现默认 Grok、周额度余量低于 40% 时改派 Codex,debug/重构,视觉与 UI 验证,文字与批量处理,只读探索)和 arena 的参赛者与评审。所以不调用任何 skill、主控是哪一家,agent 都按它派活;换模型只改 `models.json`。脚本的参数 `claude|codex|agy|cursor` 只决定输出格式(Claude 和 Codex 相同;Cursor 是 `additional_context`)。

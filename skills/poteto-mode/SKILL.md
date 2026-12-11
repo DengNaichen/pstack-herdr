@@ -85,7 +85,7 @@ disable-model-invocation: true
 
 ## 子 agent
 
-角色和模型查会话开始时注入的「模型路由」(正文在 `hooks/herdr-subagent-routing.md`),不在这里另写模型名。统一经 Herdr(`hc-spawn`)起独立 Tab,不用当前工具的原生子 agent:
+角色和模型查会话开始时注入的「模型路由」(来自插件根目录的 `models.json`),不在这里另写模型名。统一经 Herdr(`hc-spawn`)起独立 Tab,不用当前工具的原生子 agent:
 
 - **写代码交给实现者。** 常规改动、feature、补测试走「常规实现者」;debug 和重构走「Debug 与重构实现者」(疑难杂症或跨模块复杂改动按表升档)。单人写代码用当前 checkout,多人同时写按 **herdr-parallel-tasks** skill 各开 worktree。主持人不写代码,只负责定范围、review diff、验证。不在 Herdr 里(`HC_TERMINAL_ID` 没设)时停下来说明,不要用原生子 agent 代替。
 - **只读探索、解析大文件、压缩上下文** 走「只读探索与上下文压缩」角色,产出写文件;两三次 grep/read 就能看完的留在主会话直接做。读完只读产出后清理 Tab(`hc kill <名字> && hc rm <名字>`)。
