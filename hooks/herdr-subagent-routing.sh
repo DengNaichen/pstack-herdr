@@ -22,6 +22,13 @@ import json, sys
 fmt, path, models_path = sys.argv[1:4]
 text = open(path, encoding="utf-8").read().strip()
 
+# Tell the host which CLI it is, so it recognises its own launch commands in
+# the table. Claude and Codex share one hooks file, so they get no line.
+host = {"agy": "agy", "cursor": "grok"}.get(fmt)
+if host:
+    text += (f"\n\n当前会话的 CLI 是 `{host}`。表里以 `{host}` 开头的启动命令,"
+             f"是让你经 `hc-spawn` 另起一个新的 `{host}` 进程,不是你自己接着做。")
+
 def table(group):
     lines = [group["intro"], "", "| 角色 | 启动命令 | 干什么 |", "| --- | --- | --- |"]
     for r in group["roles"]:
