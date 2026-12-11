@@ -1,6 +1,6 @@
 {
   "name": "pstack-herdr",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "poteto/pstack 的 Herdr 适配版，包含多模型协作 skills 和 Herdr 子 agent 分流 hook。",
   "author": {
     "name": "DengNaichen",

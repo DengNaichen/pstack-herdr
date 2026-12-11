@@ -34,38 +34,17 @@ test -n "${HC_TERMINAL_ID:-}"
 
 主持人就是**调用 arena 的当前会话**(Claude Code、Codex、agy 都可以),不参赛。三家参赛者照常全部派出,包括和主持人同家族的那一个。
 
-| 角色 | CLI | 启动参数(`--` 之后,任务 prompt 放最后) |
-| --- | --- | --- |
-| 参赛者 `claude` | `claude` | `--effort high`(模型用 settings 默认,目前是 Fable 5.2) |
-| 参赛者 `gpt` | `codex` | `--no-daemon -m gpt-6.2-astra -c model_reasoning_effort="high"` |
-| 参赛者 `gemini` | `agy` | `--model gemini-4-carbon-medium` |
-| 交叉评审 `judge` | `agy` | `--model gemini-4-neon-high` |
+参赛者 `claude`、`gpt`、`gemini` 和交叉评审 `judge` 各用哪个 CLI、哪个模型,看会话开始时注入的「arena 的参赛者与评审」表。上下文里没有这张表,就读本 skill 目录上两级的 `models.json`(`arena` 一节);两处都没有就停下告诉用户。
 
 **启动参数只指定模型和推理强度(Codex 必带 `--no-daemon`),不传任何权限、沙盒、审批相关参数**(`--permission-mode`、`-s`、`-a`、`--mode` 等)。用户的各 CLI 默认已是最高权限;额外传参只会把它们收紧,导致参赛者卡在审批上找用户要权限。「只读」靠 prompt 约束,再由 Phase F 的 `git status` 基线对比兜底。
 
-改模型只改这张表。规则:
+改模型只改 `models.json`。规则:
 
-- **评审必须和主持人不同家族。** 非 `agy` 主持时评审用 `agy` (`--model gemini-4-neon-high`);主持人是 `agy` 时评审改用 `codex` (`--no-daemon -m gpt-6.2-sol -c model_reasoning_effort="high"`),既和主持人不同家族,也不和参赛者 `gpt-6.2-astra` 重合。
+- **评审必须和主持人不同家族。** 表里给了两行评审:主持人不是 `agy` 时用第一行,主持人是 `agy` 时用标了「主持人是 agy」的那一行。
 - **评审不能和任何参赛者是同一个模型**,否则它在给自己打分。
 - 评审是纯判断活,模型和推理强度往高开;参赛者可以按需降档。
 
-### 日常与其他 skill 用的角色
-
-poteto-mode 的 playbook 和其他 skill 按角色起 agent,模型也在这里定。默认日常以 `agy`(Gemini Neon)为主控,所有子任务经 Herdr(`hc-spawn`)起独立 Tab,不用当前工具的原生子 agent:
-
-| 角色 | CLI 与启动参数 | 干什么 |
-| --- | --- | --- |
-| 主控 / 主持人 | 当前会话(日常为 `agy` Neon),不另起 agent | 对话、规划、拆任务、控实现者、写文字、review diff、汇总判断 |
-| 只读探索与上下文压缩 | `agy --model gemini-4-hydrogen-medium` | `how` 探索、`why` 调查、解析大日志/trace/历史会话、扫描影响面;读完产出文件后清理 Tab |
-| 常规实现者 | `codex --no-daemon -m gpt-6.2-sol -c model_reasoning_effort="high"` | 正常写代码:常规 feature、明确需求的实现、补测试 |
-| Debug 与重构实现者 | `codex --no-daemon -m gpt-6.2-astra -c model_reasoning_effort="medium"` | 正常 debug、结构重构;疑难硬骨头或跨模块复杂改动升到 `model_reasoning_effort="high"` |
-| UI 实机验证(按需) | `codex --no-daemon -m gpt-6.1-terra -c model_reasoning_effort="medium"` | 有图形界面时的定向复现、冒烟点击、视觉核对(给定路径或 feature map 跑一圈) |
-| 评审团(第二意见、批评) | 上面三位参赛者,外加评审 | `arena`、`interrogate`、`how` 批评模式、`show-me-your-work` |
-
-补充规则:
-
-- 两三次 grep/read 就能看完的短查询留在主会话直接做,不起 Tab。
-- `why` 依赖当前会话的 MCP,如果主会话不是 `agy`,调查员起和主会话同 CLI 的轻量模型以保住 MCP。
+日常干活(写代码、debug、探索、文字处理、UI 验证)用哪个模型不在这里定:它在 SessionStart hook 注入的「模型路由」里,同样来自 `models.json`(`daily` 一节)。
 
 ## 开局
 
@@ -110,10 +89,10 @@ poteto-mode 的 playbook 和其他 skill 按角色起 agent,模型也在这里�
 三位参赛者各自在当前 Space 下新开独立 Tab(不分屏,挂在当前对话下):
 
 ```bash
-# 用 hc-spawn 自动继承当前终端的 herdr.space(不传 herdr.tab,保留默认 parent,codex 自动补 --no-daemon)
-hc-spawn --name a-<slug>-claude --cwd <repo-root> -- claude --effort high "<参赛者 prompt>"
-hc-spawn --name a-<slug>-gpt    --cwd <repo-root> -- codex --no-daemon -m gpt-6.2-astra -c model_reasoning_effort="high" "<参赛者 prompt>"
-hc-spawn --name a-<slug>-gemini --cwd <repo-root> -- agy --model gemini-4-carbon-medium "<参赛者 prompt>"
+# 启动命令照表里的原样填;用 hc-spawn 自动继承当前终端的 herdr.space(不传 herdr.tab,保留默认 parent,codex 自动补 --no-daemon)
+hc-spawn --name a-<slug>-claude --cwd <repo-root> -- <参赛者 claude 的启动命令> "<参赛者 prompt>"
+hc-spawn --name a-<slug>-gpt    --cwd <repo-root> -- <参赛者 gpt 的启动命令> "<参赛者 prompt>"
+hc-spawn --name a-<slug>-gemini --cwd <repo-root> -- <参赛者 gemini 的启动命令> "<参赛者 prompt>"
 
 # 几秒后确认状态进入 working
 hc get a-<slug>-claude --json
@@ -167,10 +146,10 @@ hc get a-<slug>-<runner> --json      # status.state 不是 working
 
 1. **建评审专用目录** `/tmp/arena-<slug>-judge/`,只放 `brief.md`、`rubric.md` 和匿名副本。不要让评审在 `/tmp/arena-<slug>/` 里工作 —— 那里的 `proposals/<runner>.md` 带着模型名,评审一 `ls` 匿名就失效。
 2. 把方案复制成匿名副本:`proposals/<runner>.md` → `A.md`、`B.md`、`C.md`,顺序打乱,并去掉能暴露模型或公司的字样(自称、署名、工具名)。对应关系写进 `/tmp/arena-<slug>/mapping.txt`。
-3. 在当前 Space 下再开一个独立新 Tab 起评审,同样用 `hc get` 确认它真的进入 working(下面是非 `agy` 主持的示例;主持人是 `agy` 时按上面模型表换用 `codex` 评审):
+3. 在当前 Space 下再开一个独立新 Tab 起评审,同样用 `hc get` 确认它真的进入 working(按主持人是不是 `agy` 选表里对应的那一行评审):
 
 ```bash
-hc-spawn --name a-<slug>-judge --cwd /tmp/arena-<slug>-judge -- agy --model gemini-4-neon-high "<评审 prompt>"
+hc-spawn --name a-<slug>-judge --cwd /tmp/arena-<slug>-judge -- <评审 judge 的启动命令> "<评审 prompt>"
 ```
 
 评审 prompt:

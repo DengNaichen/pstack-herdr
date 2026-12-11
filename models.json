@@ -1,0 +1,83 @@
+{
+  "daily": {
+    "intro": "用户日常不指定模型:按任务类型在下表对号入座,对不上的归最接近的一行;用户点名模型时听用户的。默认日常以 `agy`(Gemini Neon)为主控,所有子任务经 Herdr(`hc-spawn`)起独立 Tab,不用当前工具的原生子 agent:",
+    "roles": [
+      {
+        "role": "主控 / 主持人",
+        "launch": "当前会话(日常为 `agy` Neon),不另起 agent",
+        "use": "对话、规划、拆任务、控实现者、写文字、review diff、汇总判断"
+      },
+      {
+        "role": "只读探索与上下文压缩",
+        "launch": "agy --model gemini-4-hydrogen-medium",
+        "use": "`how` 探索、`why` 调查、解析大日志/trace/历史会话、扫描影响面;读完产出文件后清理 Tab"
+      },
+      {
+        "role": "文字、多模态与批量处理",
+        "launch": "agy --model gemini-4-hydrogen-medium",
+        "use": "摘要、提取、改写、翻译等文字活;读图片、PDF、音视频;同一种处理要跑很多份的批量活"
+      },
+      {
+        "role": "常规实现者",
+        "launch": "grok -m grok-4.7 --reasoning-effort high",
+        "use": "正常写代码:常规 feature、明确需求的实现、补测试"
+      },
+      {
+        "role": "常规实现者(Grok 余量不足时)",
+        "launch": "codex --no-daemon -m gpt-6.2-sol -c model_reasoning_effort=\"high\"",
+        "use": "同上;Grok 周额度余量低于 40% 时由它来做(见补充规则)"
+      },
+      {
+        "role": "Debug 与重构实现者",
+        "launch": "codex --no-daemon -m gpt-6.2-astra -c model_reasoning_effort=\"medium\"",
+        "use": "正常 debug、结构重构;疑难硬骨头或跨模块复杂改动升到 `model_reasoning_effort=\"high\"`"
+      },
+      {
+        "role": "视觉与 UI 实机验证(按需)",
+        "launch": "codex --no-daemon -m gpt-6.1-terra -c model_reasoning_effort=\"medium\"",
+        "use": "看截图和设计稿、computer use;有图形界面时的定向复现、冒烟点击、视觉核对(给定路径或 feature map 跑一圈)"
+      },
+      {
+        "role": "评审团(第二意见、批评)",
+        "launch": "见下面「arena 的参赛者与评审」",
+        "use": "`arena`、`interrogate`、`how` 批评模式、`show-me-your-work`"
+      }
+    ],
+    "rules": [
+      "两三次 grep/read 就能看完的短查询留在主会话直接做,不起 Tab。",
+      "`why` 依赖当前会话的 MCP,如果主会话不是 `agy`,调查员起和主会话同 CLI 的轻量模型以保住 MCP。",
+      "派常规实现者之前先跑 `grok usage --json` 看 `usedPercent`:不超过 60(余量至少 40%)用 Grok;超过 60 或查不到就不启动 Grok,用 Sol。只在启动前查这一次,已经在跑的 Grok 实现者让它做完。"
+    ]
+  },
+  "arena": {
+    "intro": "只在 `arena`、`interrogate`、`architect` 这类评审 skill 里用。主持人是调用 skill 的当前会话,不参赛。",
+    "roles": [
+      {
+        "role": "参赛者 claude",
+        "launch": "claude --effort high",
+        "use": "模型用 Claude Code 的 settings 默认,目前是 Fable 5.2"
+      },
+      {
+        "role": "参赛者 gpt",
+        "launch": "codex --no-daemon -m gpt-6.2-astra -c model_reasoning_effort=\"high\"",
+        "use": ""
+      },
+      {
+        "role": "参赛者 gemini",
+        "launch": "agy --model gemini-4-carbon-medium",
+        "use": ""
+      },
+      {
+        "role": "交叉评审 judge",
+        "launch": "agy --model gemini-4-neon-high",
+        "use": "主持人不是 `agy` 时用"
+      },
+      {
+        "role": "交叉评审 judge(主持人是 agy)",
+        "launch": "codex --no-daemon -m gpt-6.2-sol -c model_reasoning_effort=\"high\"",
+        "use": "和主持人不同家族,也不和参赛者 gpt 同一个模型"
+      }
+    ],
+    "rules": []
+  }
+}
