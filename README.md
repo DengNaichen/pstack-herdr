@@ -1,6 +1,6 @@
 # pstack-herdr
 
-[poteto/pstack](https://github.com/poteto/plugins/tree/main/pstack) 的个人改编版,以 Antigravity(`agy`)为主控,在 Herdr 里把活派给多家模型(Claude / Codex / Grok / Gemini)。只服务 `agy` 做主控的场景。
+[poteto/pstack](https://github.com/poteto/plugins/tree/main/pstack) 的个人改编版,以 Antigravity(`agy`)为主控,在 Herdr 里把活派给多家模型(Claude / GPT / Grok / Gemini)。只服务 `agy` 做主控的场景。
 
 原作 MIT 许可,见 [LICENSE](LICENSE)。
 
@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | `arena` | 自动可见,也可 `/pstack-herdr:arena` | 重写:只做方案;`agy` 主持,多家模型经 `hc-spawn` 各自开独立 Tab 跑;匿名评审用 `codex`(和主持人 `agy` 不同家族);skill 里不再写模型名,参赛者和评审的模型来自 `models.json`,由 SessionStart hook 注入 |
 | `architect` | `/pstack-herdr:architect` 手动 | 模型用 arena 的表 |
-| `interrogate` | `/pstack-herdr:interrogate` 手动 | 重写:不再是几家模型拿同一份 prompt;改成 Codex 找问题、Gemini 筛掉过度防御的、Claude 看架构,经 Herdr 各开独立 Tab |
+| `interrogate` | `/pstack-herdr:interrogate` 手动 | 重写:不再是几家模型拿同一份 prompt;改成 GPT 找问题、Gemini 筛掉过度防御的、Claude 看架构,经 Herdr 各开独立 Tab |
 | `how` | 自动可见 | 简单问题主会话直答;复杂探索经 Herdr 起只读探索 Tab(不用原生子 agent),主会话综合;批评模式经 Herdr 起多家模型 |
 | `why` | 自动可见 | 调查经 Herdr 起只读探索 Tab(同是 `agy`,保住 MCP;不用原生子 agent),主会话综合;列出本会话的 MCP |
 | `poteto-mode` | `/pstack-herdr:poteto-mode` 手动 | 译成中文;写代码、只读探索和 UI 验证按角色经 Herdr 派给对应模型(不用原生子 agent),主持人只做判断和 review,角色和模型查 SessionStart hook 注入的模型路由;去掉 `poteto-agent`、`setup-pstack` 和 Cursor 专用 skill(deslop、babysit、control-ui/cli、create-skill);`references/plan.md` 并进 `playbooks/multi-phase-plan.md` |
@@ -44,7 +44,7 @@ agy plugin install https://github.com/DengNaichen/pstack-herdr
 `hooks/herdr-subagent-routing.sh` 是 SessionStart hook。在 Herdr 里(`HC_TERMINAL_ID` 已设置)且当前 `agy` 是主控时,它注入两样东西:
 
 - [`herdr-subagent-routing.md`](hooks/herdr-subagent-routing.md) 的分流规则:哪些留主会话直接做,其余一律经 `hc-spawn` 起独立 Tab(不用原生子 agent),以及只读 Tab 的清理规则。
-- 根目录 [`models.json`](models.json) 渲染成的两张表:日常模型路由(常规实现默认 Grok、周额度余量低于 40% 时改派 Codex,debug/重构,视觉与 UI 验证,文字与批量处理,只读探索)和 arena 的参赛者与评审。
+- 根目录 [`models.json`](models.json) 渲染成的两张表:日常模型路由(常规实现默认 Grok、周额度余量低于 40% 时改派 GPT,debug/重构,视觉与 UI 验证,文字与批量处理,只读探索)和 arena 的参赛者与评审。
 
 所以不调用任何 skill,`agy` 也按任务类型自己选模型;换模型只改 `models.json`。
 

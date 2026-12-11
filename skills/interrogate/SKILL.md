@@ -1,6 +1,6 @@
 ---
 name: interrogate
-description: "在 Herdr 里让三家模型评审一份代码改动:Codex 找问题,Gemini 筛掉 Codex 过度防御的部分,Claude 看架构;当前会话汇总给用户。用于 /interrogate、'interrogate'、'对抗评审'、'多模型评审'、'挑挑毛病'。不自动改代码。要求 HC_TERMINAL_ID 已设置。"
+description: "在 Herdr 里让三家模型评审一份代码改动:GPT 找问题,Gemini 筛掉 GPT 过度防御的部分,Claude 看架构;当前会话汇总给用户。用于 /interrogate、'interrogate'、'对抗评审'、'多模型评审'、'挑挑毛病'。不自动改代码。要求 HC_TERMINAL_ID 已设置。"
 disable-model-invocation: true
 ---
 
@@ -10,8 +10,8 @@ disable-model-invocation: true
 
 | 谁 | 做什么 | 产出 |
 | --- | --- | --- |
-| Codex | 找问题:正确性、边界情况、错误处理 | `codex.md` |
-| Gemini(agy) | 读 Codex 的发现,筛掉过度防御的 | `gemini.md` |
+| GPT | 找问题:正确性、边界情况、错误处理 | `codex.md` |
+| Gemini(agy) | 读 GPT 的发现,筛掉过度防御的 | `gemini.md` |
 | Claude | 架构评审 | `claude.md` |
 
 模型和推理强度用 **arena** skill 模型表里的:三家都用各自参赛者那一行。启动规则按 Herdr 分流规则(`hc-spawn`,独立 Tab,沿用默认权限)。
@@ -25,14 +25,14 @@ disable-model-invocation: true
 
 写入 `/tmp/interrogate-<slug>/`:`diff.patch`、`intent.md`。
 
-## 2. Codex 和 Claude 同时开始
+## 2. GPT 和 Claude 同时开始
 
 ```bash
-hc-spawn --name i-<slug>-codex  --cwd <repo-root> -- codex <模型参数> "<Codex prompt>"
+hc-spawn --name i-<slug>-codex  --cwd <repo-root> -- codex <模型参数> "<GPT prompt>"
 hc-spawn --name i-<slug>-claude --cwd <repo-root> -- claude <模型参数> "<Claude prompt>"
 ```
 
-Codex prompt:
+GPT prompt:
 
 ```text
 请评审这份代码改动,把发现写到 /tmp/interrogate-<slug>/codex.md。
@@ -58,7 +58,7 @@ Claude prompt:
 没有发现就写「没有发现」。
 ```
 
-## 3. Codex 交稿后起 Gemini
+## 3. GPT 交稿后起 Gemini
 
 `hc wait i-<slug>-codex`,确认 `codex.md` 非空,再起:
 
@@ -83,7 +83,7 @@ Gemini prompt:
 
 三份文件都非空且三个 agent 都不在 working 后,读三份文件,向用户汇报:
 
-- **要改**:Gemini 保留的 Codex 发现,加上 Claude 的架构发现里你认为成立的
+- **要改**:Gemini 保留的 GPT 发现,加上 Claude 的架构发现里你认为成立的
 - **可以考虑**:成立但不急的
 - **筛掉的**:Gemini 筛掉的,以及你不同意的,各附一句理由,方便用户推翻
 

@@ -1,6 +1,6 @@
 # 改这个仓库时的规矩
 
-这是 Antigravity(`agy`)的插件仓库,只服务 `agy` 做主控的场景。Claude、Codex、Grok 只作为被派活的 worker 出现在 `models.json` 里,不为它们做主控适配。安装和更新见 [README](README.md)。
+这是 Antigravity(`agy`)的插件仓库,只服务 `agy` 做主控的场景。别家的 CLI(Claude Code、Codex、Grok Build)只作为被派活的 worker 出现在 `models.json` 里,不为它们做主控适配。写文字时产品和模型分开列,不要混:产品是 Claude Code、Codex、Antigravity、Grok Build,模型是 Claude、GPT、Gemini、Grok。安装和更新见 [README](README.md)。
 
 ## 发布
 
