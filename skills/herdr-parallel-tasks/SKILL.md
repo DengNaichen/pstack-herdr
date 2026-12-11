@@ -48,13 +48,6 @@ git -C <repo-root> worktree add <新 checkout 路径> -b <branch>
 hc-spawn --name <name> --cwd <新 checkout 路径> -- <agent> <模型参数...> "<任务描述 + 验收条件>"
 ```
 
-没有安装 `hc-spawn` 时,等价展开为:
-
-```bash
-SPACE="$(hc get "$HC_TERMINAL_ID" --json | python3 -c 'import json,sys; print((json.load(sys.stdin).get("labels") or {}).get("herdr.space",""))')"
-hc run --bg --name <name> --cwd <新 checkout 路径> --label "herdr.space=$SPACE" -- <agent> <模型参数...> "<任务描述 + 验收条件>"
-```
-
 不需要 worktree 时,跳过第 1 步,直接 `--cwd <repo-root>` 启动。
 
 启动后用 `hc get <name> --json` 确认状态进入 `working`(若 `first_message.sent` 为 `false`,先 `hc read --lines 40 <name>` 看是否卡在启动提示)。

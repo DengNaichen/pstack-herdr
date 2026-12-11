@@ -1,6 +1,6 @@
 ---
 name: arena
-description: "让不同家族的模型(Claude / OpenAI / Google)在 Herdr 里各自独立出一份方案,由当前会话主持:交叉评审、挑底稿、嫁接其他方案的长处,交给用户拍板。只用于方案类问题:架构、设计、技术选型。用于 /arena、'arena this'、'丢进 arena',以及其他 skill(如 architect)要求运行 arena 时。不写代码。要求 HC_TERMINAL_ID 已设置。"
+description: "让不同家族的模型(Claude / GPT / Gemini)在 Herdr 里各自独立出一份方案,由当前会话主持:交叉评审、挑底稿、嫁接其他方案的长处,交给用户拍板。只用于方案类问题:架构、设计、技术选型。用于 /arena、'arena this'、'丢进 arena',以及其他 skill(如 architect)要求运行 arena 时。不写代码。要求 HC_TERMINAL_ID 已设置。"
 ---
 
 # Arena(Herdr 跨家族方案版)
@@ -13,7 +13,7 @@ description: "让不同家族的模型(Claude / OpenAI / Google)在 Herdr 里各
 
 - **只做方案,不写代码。** 适用于架构、设计、选型这类「定了就难改」的决定。方案定下来之后直接实现,不再横向比较实现。
 - **不开 worktree。** 参赛者都在当前 checkout 里只读代码,只往 `/tmp/arena-<slug>/` 写自己的方案文件。
-- **多家模型靠 Herdr。** 每个模型家族是一个独立的 CLI agent,不是当前工具的内部 subagent。
+- **多家模型靠 Herdr。** 每个模型家族是一个独立的 CLI agent,不是 agy 的内部 subagent。
 - **最后由用户拍板。** 主持人给出综合方案和推荐,不替用户做最终决定。
 
 ## 什么时候不该用
@@ -28,11 +28,11 @@ description: "让不同家族的模型(Claude / OpenAI / Google)在 Herdr 里各
 test -n "${HC_TERMINAL_ID:-}"
 ```
 
-不满足就停下,说「我不在 Herdr 的终端里,arena 需要它」。不要退化成当前工具的内部 subagent —— 那样只剩一家模型,arena 失去意义。
+不满足就停下,说「我不在 Herdr 的终端里,arena 需要它」。不要退化成 agy 的内部 subagent —— 那样只剩一家模型,arena 失去意义。
 
 ## 角色与模型
 
-主持人就是**调用 arena 的当前会话**(Claude Code、Codex、agy 都可以),不参赛。三家参赛者照常全部派出,包括和主持人同家族的那一个。
+主持人就是**调用 arena 的当前 `agy` 会话**,不参赛。三家参赛者照常全部派出,包括和主持人同家族的那一个。
 
 参赛者 `claude`、`gpt`、`gemini` 和交叉评审 `judge` 各用哪个 CLI、哪个模型,看会话开始时注入的「arena 的参赛者与评审」表。上下文里没有这张表,就读本 skill 目录上两级的 `models.json`(`arena` 一节);两处都没有就停下告诉用户。
 
@@ -40,7 +40,7 @@ test -n "${HC_TERMINAL_ID:-}"
 
 改模型只改 `models.json`。规则:
 
-- **评审必须和主持人不同家族。** 表里给了两行评审:主持人不是 `agy` 时用第一行,主持人是 `agy` 时用标了「主持人是 agy」的那一行。
+- **评审必须和主持人不同家族。** 主持人是 `agy`(Gemini),所以评审不用 Gemini。
 - **评审不能和任何参赛者是同一个模型**,否则它在给自己打分。
 - 评审是纯判断活,模型和推理强度往高开;参赛者可以按需降档。
 
@@ -100,8 +100,6 @@ hc get a-<slug>-gpt --json
 hc get a-<slug>-gemini --json
 ```
 
-没有安装 `hc-spawn` 时,先查一次 `SPACE="$(hc get "$HC_TERMINAL_ID" --json | python3 -c 'import json,sys; print((json.load(sys.stdin).get("labels") or {}).get("herdr.space",""))')"`,再对每家运行 `hc run --bg --name a-<slug>-<runner> --cwd <repo-root> --label "herdr.space=$SPACE" -- <cli> <args...> "<参赛者 prompt>"`。
-
 - **第一件任务直接放进命令行**,不要先空启动再 `hc send`(启动期可能丢消息)。
 - **确认 prompt 真的被接住。** 启动后看 `hc get <name> --json` 里的 `status.state` 是否进入 `working`(如仍 `idle` 或 `first_message.sent` 为 `false`,用 `hc read --lines 0 <name>` 看屏幕;有启动弹窗就 `hc keys <name> esc` 关掉后再 `hc send <name> "<prompt>"`)。
 - cwd 是仓库根目录,这样参赛者能读代码;写入只发生在 `/tmp/arena-<slug>/`。
@@ -146,7 +144,7 @@ hc get a-<slug>-<runner> --json      # status.state 不是 working
 
 1. **建评审专用目录** `/tmp/arena-<slug>-judge/`,只放 `brief.md`、`rubric.md` 和匿名副本。不要让评审在 `/tmp/arena-<slug>/` 里工作 —— 那里的 `proposals/<runner>.md` 带着模型名,评审一 `ls` 匿名就失效。
 2. 把方案复制成匿名副本:`proposals/<runner>.md` → `A.md`、`B.md`、`C.md`,顺序打乱,并去掉能暴露模型或公司的字样(自称、署名、工具名)。对应关系写进 `/tmp/arena-<slug>/mapping.txt`。
-3. 在当前 Space 下再开一个独立新 Tab 起评审,同样用 `hc get` 确认它真的进入 working(按主持人是不是 `agy` 选表里对应的那一行评审):
+3. 在当前 Space 下再开一个独立新 Tab 起评审,同样用 `hc get` 确认它真的进入 working:
 
 ```bash
 hc-spawn --name a-<slug>-judge --cwd /tmp/arena-<slug>-judge -- <评审 judge 的启动命令> "<评审 prompt>"

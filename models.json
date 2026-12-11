@@ -1,10 +1,10 @@
 {
   "daily": {
-    "intro": "用户日常不指定模型:按任务类型在下表对号入座,对不上的归最接近的一行;用户点名模型时听用户的。默认日常以 `agy`(Gemini Neon)为主控,所有子任务经 Herdr(`hc-spawn`)起独立 Tab,不用当前工具的原生子 agent:",
+    "intro": "用户日常不指定模型:按任务类型在下表对号入座,对不上的归最接近的一行;用户点名模型时听用户的。所有子任务经 `hc-spawn` 起独立 Tab:",
     "roles": [
       {
         "role": "主控 / 主持人",
-        "launch": "当前会话(日常为 `agy` Neon),不另起 agent",
+        "launch": "当前会话(`agy`,Gemini Neon),不另起 agent",
         "use": "对话、规划、拆任务、控实现者、写文字、review diff、汇总判断"
       },
       {
@@ -45,12 +45,11 @@
     ],
     "rules": [
       "两三次 grep/read 就能看完的短查询留在主会话直接做,不起 Tab。",
-      "`why` 依赖当前会话的 MCP,如果主会话不是 `agy`,调查员起和主会话同 CLI 的轻量模型以保住 MCP。",
       "派常规实现者之前先跑 `grok usage --json` 看 `usedPercent`:不超过 60(余量至少 40%)用 Grok;超过 60 或查不到就不启动 Grok,用 Sol。只在启动前查这一次,已经在跑的 Grok 实现者让它做完。"
     ]
   },
   "arena": {
-    "intro": "只在 `arena`、`interrogate`、`architect` 这类评审 skill 里用。主持人是调用 skill 的当前会话,不参赛。",
+    "intro": "只在 `arena`、`interrogate`、`architect` 这类评审 skill 里用。主持人是当前的 `agy` 会话,不参赛。",
     "roles": [
       {
         "role": "参赛者 claude",
@@ -69,13 +68,8 @@
       },
       {
         "role": "交叉评审 judge",
-        "launch": "agy --model gemini-4-neon-high",
-        "use": "主持人不是 `agy` 时用"
-      },
-      {
-        "role": "交叉评审 judge(主持人是 agy)",
         "launch": "codex --no-daemon -m gpt-6.2-sol -c model_reasoning_effort=\"high\"",
-        "use": "和主持人不同家族,也不和参赛者 gpt 同一个模型"
+        "use": "和主持人(`agy`)不同家族,也不和参赛者 gpt 同一个模型"
       }
     ],
     "rules": []
