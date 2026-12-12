@@ -43,7 +43,7 @@ agy plugin install https://github.com/DengNaichen/pstack-herdr
 
 `hooks/herdr-subagent-routing.sh` 是 SessionStart hook。在 Herdr 里(`HC_TERMINAL_ID` 已设置)且当前 `agy` 是主控时,它注入两样东西:
 
-- [`herdr-subagent-routing.md`](hooks/herdr-subagent-routing.md) 的分流规则:哪些留主会话直接做,其余一律经 `hc-spawn` 起独立 Tab(不用原生子 agent),以及只读 Tab 的清理规则。
+- [`herdr-subagent-routing.md`](hooks/herdr-subagent-routing.md) 的主控规则:终端回复风格、哪些留主会话直接做,其余一律经 `hc-spawn` 起独立 Tab(不用原生子 agent),以及只读 Tab 的清理规则。
 - 根目录 [`models.json`](models.json) 渲染成的两张表:日常模型路由(常规实现默认 Grok、周额度余量低于 40% 时改派 GPT,debug/重构,视觉与 UI 验证,文字与批量处理,只读探索)和 arena 的参赛者与评审。
 
 所以不调用任何 skill,`agy` 也按任务类型自己选模型;换模型只改 `models.json`。
