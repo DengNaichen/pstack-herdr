@@ -4,7 +4,7 @@
 
 接手就是继承。之前的 agent 已经付过读代码、跑复现、做设计选择的成本。重做会丢掉偏差检查,还烧上下文。忍住重新推导的冲动,去读。
 
-1. 找到之前的记录。可能是本机的会话记录(Claude Code 在 `~/.claude/projects/<编码后的 cwd>/`,Codex 在 `~/.codex/sessions/`;只读这一份,不要扫别的项目),一个还开着的 Herdr 终端(`hc read --lines 200 <名字>`),它留下的报告文件或 `/tmp/<slug>-resume.md`,或一个已推送的分支。先看概要和最后几条消息,再往回找决策点。长记录按 SKILL.md「子 agent」交给 Herdr 里的只读探索角色解析,主线程只留缩减后的时间线(**principle-guard-the-context-window**)。
+1. 找到之前的记录。可能是本机的会话记录(Codex 在 `~/.codex/sessions/`;只读这一份,不要扫别的项目),一个还开着的 Herdr 终端(`hc read --lines 200 <名字>`),它留下的报告文件或 `/tmp/<slug>-resume.md`,或一个已推送的分支。先看概要和最后几条消息,再往回找决策点。长记录按 SKILL.md「子 agent」交给 Herdr 里的只读探索角色解析,主线程只留缩减后的时间线(**principle-guard-the-context-window**)。
 2. 重建操作状态。分支和 worktree、已经落地了什么(`git log`、对基线的 `git diff`)、未完成的 todo、做过的决定。之前的记录是权威输入,忍住重新推导。
 3. 对比已做和待做。拿已发布的和计划的比,点出接续点,不重跑之前的复现,不重做已完成的工作。
 4. 把剩下的工作路由到匹配的 playbook,并选定结论类型:继续执行、交付一个已完成的推荐、批准或推翻之前的结论、给失败的一轮做复盘。pickup 到这里结束,剩下的归路由到的 playbook。

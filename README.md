@@ -13,7 +13,7 @@
 | `interrogate` | `/pstack-herdr:interrogate` 手动 | 重写:不再是几家模型拿同一份 prompt;改成 按参赛角色分工找问题、筛掉过度防御的建议、评审架构,经 Herdr 各开独立 Tab |
 | `how` | 自动可见 | 简单问题主会话直答;复杂探索经 Herdr 起只读探索 Tab(不用原生子 agent),主会话综合;批评模式经 Herdr 起多家模型 |
 | `why` | 自动可见 | 调查经 Herdr 起只读探索 Tab(同是 `agy`,保住 MCP;不用原生子 agent),主会话综合;列出本会话的 MCP |
-| `poteto-mode` | `/pstack-herdr:poteto-mode` 手动 | 译成中文;写代码、只读探索和 UI 验证按角色经 Herdr 派给对应模型(不用原生子 agent),主持人只做判断和 review,角色和模型查 SessionStart hook 注入的模型路由;去掉 `poteto-agent`、`setup-pstack` 和 Cursor 专用 skill(deslop、babysit、control-ui/cli、create-skill);`references/plan.md` 并进 `playbooks/multi-phase-plan.md` |
+| `poteto-mode` | `/pstack-herdr:poteto-mode` 手动 | 译成中文;盲评从 arena 表预留评审家族,候选者只用表内其他家族;写代码、只读探索和 UI 验证按角色经 Herdr 派给对应模型(不用原生子 agent),主持人只做判断和 review,角色和模型查 SessionStart hook 注入的模型路由;去掉 `poteto-agent`、`setup-pstack` 和 Cursor 专用 skill(deslop、babysit、control-ui/cli、create-skill);`references/plan.md` 并进 `playbooks/multi-phase-plan.md` |
 | `figure-it-out` | `/pstack-herdr:figure-it-out` 手动 | 原样 |
 | `show-me-your-work` | `/pstack-herdr:show-me-your-work` 手动 | 交叉审查经 Herdr 优先起 arena 评审,与实现者同家族时改选其他家族的参赛者;不读 Cursor 的 transcript 目录 |
 | `tdd` | `/pstack-herdr:tdd` 手动 | 原样 |
