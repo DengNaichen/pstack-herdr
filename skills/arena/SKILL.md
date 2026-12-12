@@ -1,6 +1,6 @@
 ---
 name: arena
-description: "让不同家族的模型(Claude / GPT / Gemini)在 Herdr 里各自独立出一份方案,由当前会话主持:交叉评审、挑底稿、嫁接其他方案的长处,交给用户拍板。只用于方案类问题:架构、设计、技术选型。用于 /arena、'arena this'、'丢进 arena',以及其他 skill(如 architect)要求运行 arena 时。不写代码。要求 HC_TERMINAL_ID 已设置。"
+description: "让不同家族的模型在 Herdr 里各自独立出一份方案,由当前会话主持:交叉评审、挑底稿、嫁接其他方案的长处,交给用户拍板。只用于方案类问题:架构、设计、技术选型。用于 /arena、'arena this'、'丢进 arena',以及其他 skill(如 architect)要求运行 arena 时。不写代码。要求 HC_TERMINAL_ID 已设置。"
 ---
 
 # Arena(Herdr 跨家族方案版)
@@ -34,13 +34,13 @@ test -n "${HC_TERMINAL_ID:-}"
 
 主持人就是**调用 arena 的当前 `agy` 会话**,不参赛。三家参赛者照常全部派出,包括和主持人同家族的那一个。
 
-参赛者 `claude`、`gpt`、`gemini` 和交叉评审 `judge` 各用哪个 CLI、哪个模型,看会话开始时注入的「arena 的参赛者与评审」表。上下文里没有这张表,就读本 skill 目录上两级的 `models.json`(`arena` 一节);两处都没有就停下告诉用户。
+参赛者 `architecture`、`correctness`、`filter` 和交叉评审 `judge` 各用哪个 CLI、哪个模型,看会话开始时注入的「arena 的参赛者与评审」表。上下文里没有这张表,就读本 skill 目录上两级的 `models.json`(`arena` 一节);两处都没有就停下告诉用户。
 
 **启动参数只指定模型和推理强度(Codex 必带 `--no-daemon`),不传任何权限、沙盒、审批相关参数**(`--permission-mode`、`-s`、`-a`、`--mode` 等)。用户的各 CLI 默认已是最高权限;额外传参只会把它们收紧,导致参赛者卡在审批上找用户要权限。「只读」靠 prompt 约束,再由 Phase F 的 `git status` 基线对比兜底。
 
 改模型只改 `models.json`。规则:
 
-- **评审必须和主持人不同家族。** 主持人是 `agy`(Gemini),所以评审不用 Gemini。
+- **评审必须和主持人不同家族。** 主持人是当前的 `agy` 会话。
 - **评审不能和任何参赛者是同一个模型**,否则它在给自己打分。
 - 评审是纯判断活,模型和推理强度往高开;参赛者可以按需降档。
 
@@ -90,14 +90,14 @@ test -n "${HC_TERMINAL_ID:-}"
 
 ```bash
 # 启动命令照表里的原样填;用 hc-spawn 自动继承当前终端的 herdr.space(不传 herdr.tab,保留默认 parent,codex 自动补 --no-daemon)
-hc-spawn --name a-<slug>-claude --cwd <repo-root> -- <参赛者 claude 的启动命令> "<参赛者 prompt>"
-hc-spawn --name a-<slug>-gpt    --cwd <repo-root> -- <参赛者 gpt 的启动命令> "<参赛者 prompt>"
-hc-spawn --name a-<slug>-gemini --cwd <repo-root> -- <参赛者 gemini 的启动命令> "<参赛者 prompt>"
+hc-spawn --name a-<slug>-architecture --cwd <repo-root> -- <参赛者 architecture 的启动命令> "<参赛者 prompt>"
+hc-spawn --name a-<slug>-correctness    --cwd <repo-root> -- <参赛者 correctness 的启动命令> "<参赛者 prompt>"
+hc-spawn --name a-<slug>-filter --cwd <repo-root> -- <参赛者 filter 的启动命令> "<参赛者 prompt>"
 
 # 几秒后确认状态进入 working
-hc get a-<slug>-claude --json
-hc get a-<slug>-gpt --json
-hc get a-<slug>-gemini --json
+hc get a-<slug>-architecture --json
+hc get a-<slug>-correctness --json
+hc get a-<slug>-filter --json
 ```
 
 - **第一件任务直接放进命令行**,不要先空启动再 `hc send`(启动期可能丢消息)。

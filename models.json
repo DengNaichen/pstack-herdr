@@ -29,7 +29,7 @@
       },
       {
         "role": "Debug 与重构实现者",
-        "launch": "codex --no-daemon -m gpt-6.2-astra -c model_reasoning_effort=\"medium\"",
+        "launch": "codex --no-daemon -m gpt-6.3-astra -c model_reasoning_effort=\"medium\"",
         "use": "正常 debug、结构重构;疑难硬骨头或跨模块复杂改动升到 `model_reasoning_effort=\"high\"`"
       },
       {
@@ -52,24 +52,24 @@
     "intro": "只在 `arena`、`interrogate`、`architect` 这类评审 skill 里用。主持人是当前的 `agy` 会话,不参赛。",
     "roles": [
       {
-        "role": "参赛者 claude",
-        "launch": "claude --effort high",
-        "use": "模型用 Claude Code 的 settings 默认,目前是 Fable 5.2"
-      },
-      {
-        "role": "参赛者 gpt",
-        "launch": "codex --no-daemon -m gpt-6.2-astra -c model_reasoning_effort=\"high\"",
+        "role": "参赛者 architecture",
+        "launch": "grok -m grok-4.7 --reasoning-effort high",
         "use": ""
       },
       {
-        "role": "参赛者 gemini",
+        "role": "参赛者 correctness",
+        "launch": "codex --no-daemon -m gpt-6.3-astra -c model_reasoning_effort=\"high\"",
+        "use": ""
+      },
+      {
+        "role": "参赛者 filter",
         "launch": "agy --model gemini-4-carbon-medium",
         "use": ""
       },
       {
         "role": "交叉评审 judge",
         "launch": "codex --no-daemon -m gpt-6.2-sol -c model_reasoning_effort=\"high\"",
-        "use": "和主持人(`agy`)不同家族,也不和参赛者 gpt 同一个模型"
+        "use": "和主持人(`agy`)不同家族,也不和参赛者 correctness 同一个模型"
       }
     ],
     "rules": []
