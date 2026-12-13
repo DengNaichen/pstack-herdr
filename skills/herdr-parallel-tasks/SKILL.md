@@ -1,6 +1,6 @@
 ---
 name: herdr-parallel-tasks
-description: "在 Herdr 里把几件独立的事分派给 agent 并行完成:一件事一个 agent 从头做到尾;同时有不止一个 agent 写代码时,每个各开一个 worktree。用于用户要求「这几件事并行做」「派几个 agent 分别去做」。要求 HC_TERMINAL_ID 已设置;否则停下来说明。"
+description: "在 Herdr 里把几件独立的事分派给 agent 并行完成:一件事一个 agent 从头做到尾;同时有不止一个 agent 写代码时,每个独占一个 worktree。用于用户要求「这几件事并行做」「派几个 agent 分别去做」。要求 HC_TERMINAL_ID 已设置;否则停下来说明。"
 ---
 
 # Herdr 并行分派任务
@@ -15,10 +15,10 @@ test -n "${HC_TERMINAL_ID:-}"
 
 ## 什么时候开 worktree
 
-**同一时间有不止一个 agent 会写代码,才给每个写代码的 agent 各开一个 worktree。** 只有一个在写,就用当前 checkout。
+**先按主控规则复用已有 worker 和它的 checkout。** 多人同时写时每人独占一个 worktree,已有独立 worktree 的继续用。原 worker 在主 checkout 时,让它收尾后再并行,或把后续工作交接到独立 worktree。
 
 - 派出去一个 agent,主会话同时也在改代码 —— 两个在写,开。
-- 派出去一个 agent,主会话只调度不写 —— 一个在写,不开;在当前 checkout 直接用 `hc-spawn` 起新 Tab 即可。
+- 派出去一个 agent,主会话只调度不写 —— 一个在写,不开;续派沿用原 checkout,新起用当前 checkout。
 - 只读的调查、方案、评审 —— 不写代码,不开。
 
 仓库自己的 `AGENTS.md` / git 流程另有规定时,以仓库为准。
@@ -27,7 +27,7 @@ test -n "${HC_TERMINAL_ID:-}"
 
 一件事由**一个 agent 从头做完**。不要因为「可以并行」就把一件事拆给两个 agent —— 并行发生在**事与事之间**,不在一件事内部。
 
-## 铁律:拓扑先建,agent 后起
+## 新开 worker 时先准备 checkout
 
 agent 的 cwd 在进程启动那一刻钉死,之后**没有任何办法改**。所以:
 
@@ -81,13 +81,13 @@ hc-spawn --name <name> --cwd <新 checkout 路径> -- <agent> <模型参数...> 
 
 ## 回报:让 worker 写文件,别抓屏幕
 
-每个 worker 结束时写 `<它的 checkout>/.herdr-report.md`:做了什么、改了哪些文件、怎么验证、还剩什么。
+每轮结束时让 worker 用本轮任务标识和最新结果覆盖 `<它的 checkout>/.herdr-report.md`:做了什么、改了哪些文件、怎么验证、还剩什么。
 
 主 agent 汇总这些文件回报给用户 —— 不要去翻 N 个终端的屏幕。
 
 ## 收尾
 
-- 确认产物接受后,清理你起过的 worker 终端:`hc kill <name> && hc rm <name>`(只清理自己起的,别碰用户的其他终端)。
+- 用户确认且不再续派后,清理你起过的 worker 终端:`hc kill <name> && hc rm <name>`(只清理自己起的,别碰用户的其他终端)。
 - **不要自己删 worktree。** PR 合并后由用户发起,或经用户明确确认再按仓库流程回收(例如 `finish-branch` 或 `git worktree remove`)。
 
 ## 边界

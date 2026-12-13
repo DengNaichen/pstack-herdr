@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Poteto mode
 
-改编自 poteto/pstack 的 [`poteto-mode`](https://github.com/poteto/plugins/tree/main/pstack/skills/poteto-mode)。和原版的区别:写代码、只读探索、UI 验证统一经 Herdr 起独立 Tab,不用原生子 agent,角色和模型统一查会话开始时注入的「模型路由」;Cursor 专用的 skill 换成了本仓库已有的或通用的做法。
+改编自 poteto/pstack 的 [`poteto-mode`](https://github.com/poteto/plugins/tree/main/pstack/skills/poteto-mode)。和原版的区别:写代码、只读探索、UI 验证经 Herdr 优先复用已有 worker,不用原生子 agent,角色和模型统一查会话开始时注入的「模型路由」;Cursor 专用的 skill 换成了本仓库已有的或通用的做法。
 
 ## 必做
 
@@ -85,14 +85,14 @@ disable-model-invocation: true
 
 ## 子 agent
 
-角色和模型查会话开始时注入的「模型路由」(来自插件根目录的 `models.json`),不在这里另写模型名。统一经 Herdr(`hc-spawn`)起独立 Tab,不用 agy 的原生子 agent:
+按会话开始时注入的 Herdr 规则优先续派,允许跨角色完成相关工作。只有新开 worker 时才按下列分工查「模型路由」:
 
-- **写代码交给实现者。** 常规改动、feature、补测试走「常规实现者」;debug 和重构走「Debug 与重构实现者」(疑难杂症或跨模块复杂改动按表升档)。单人写代码用当前 checkout,多人同时写按 **herdr-parallel-tasks** skill 各开 worktree。主持人不写代码,只负责定范围、review diff、验证。不在 Herdr 里(`HC_TERMINAL_ID` 没设)时停下来说明,不要用原生子 agent 代替。
-- **只读探索、解析大文件、压缩上下文** 走「只读探索与上下文压缩」角色,产出写文件;两三次 grep/read 就能看完的留在主会话直接做。读完只读产出后清理 Tab(`hc kill <名字> && hc rm <名字>`)。
+- **写代码交给实现者。** 常规改动、feature、补测试走「常规实现者」;debug 和重构走「Debug 与重构实现者」(疑难杂症或跨模块复杂改动按表升档)。写代码时按 **herdr-parallel-tasks** skill 处理 checkout 和并行隔离。主持人不写代码,只负责定范围、review diff、验证。不在 Herdr 里(`HC_TERMINAL_ID` 没设)时停下来说明,不要用原生子 agent 代替。
+- **只读探索、解析大文件、压缩上下文** 走「只读探索与上下文压缩」角色,产出写文件;两三次 grep/read 就能看完的留在主会话直接做。按主控规则清理 Tab。
 - **图形界面实机验证** 涉及浏览器、Electron 或桌面端时,按需走「视觉与 UI 实机验证」角色跑定向路径或 feature map。
 - **被路由到的 skill**(`how`、`why`、`architect`、`interrogate`、`arena`)自己规定怎么起 agent,照它们的来。
 
-实现者的 prompt 写清这几样,任务直接放进启动命令:
+首次启动实现者时,把以下内容放进启动命令:
 
 ```text
 先读 <本 SKILL.md 的绝对路径>,按其中的原则和「注释」一节写代码。
@@ -104,7 +104,7 @@ disable-model-invocation: true
 
 启动后用 `hc get <名字> --json` 确认进入 `working`,用 `hc wait <名字>` 等,读 `impl.md` 和 `git diff`,不读屏幕。
 
-**子 agent 的产出由你负责。** 自己 review diff,自己写总结,不转述它的说法。要改方向就起一个新的实现者,把合并后的范围一次写清,不要在旧会话里一轮轮追加。第二意见就是同一份 prompt 换一家模型;两家一致是强信号。
+**子 agent 的产出由你负责。** 自己 review diff,自己写总结,不转述它的说法。改方向时告诉原实现者哪些要求已失效、哪些成果保留、接下来怎么验收。第二意见就是同一份 prompt 换一家模型;两家一致是强信号。
 
 ## 写回复
 
