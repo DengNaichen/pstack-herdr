@@ -13,7 +13,7 @@
 | `interrogate` | `/pstack-herdr:interrogate` 手动 | 重写:不再是几家模型拿同一份 prompt;改成 按参赛角色分工找问题、筛掉过度防御的建议、评审架构,经 Herdr 各开独立 Tab |
 | `how` | 自动可见 | 简单问题主会话直答;复杂探索经 Herdr 起只读探索 Tab(不用原生子 agent),主会话综合;批评模式经 Herdr 起多家模型 |
 | `why` | 自动可见 | 调查经 Herdr 起只读探索 Tab(同是 `agy`,保住 MCP;不用原生子 agent),主会话综合;列出本会话的 MCP |
-| `poteto-mode` | `/pstack-herdr:poteto-mode` 手动 | 译成中文;盲评从 arena 表预留评审家族,候选者只用表内其他家族;经 Herdr 优先跨角色续派,调整方向时更新原实现者的检查点,只在新开 worker 时查模型路由;去掉 `poteto-agent`、`setup-pstack` 和 Cursor 专用 skill(deslop、babysit、control-ui/cli、create-skill);`references/plan.md` 并进 `playbooks/multi-phase-plan.md` |
+| `poteto-mode` | `/pstack-herdr:poteto-mode` 手动 | 译成中文;界面验证复用浏览器操作专职角色;盲评从 arena 表预留评审家族,候选者只用表内其他家族;经 Herdr 优先跨角色续派,调整方向时更新原实现者的检查点,只在新开 worker 时查模型路由;去掉 `poteto-agent`、`setup-pstack` 和 Cursor 专用 skill(deslop、babysit、control-ui/cli、create-skill);`references/plan.md` 并进 `playbooks/multi-phase-plan.md` |
 | `figure-it-out` | `/pstack-herdr:figure-it-out` 手动 | 原样 |
 | `show-me-your-work` | `/pstack-herdr:show-me-your-work` 手动 | 交叉审查经 Herdr 优先起 arena 评审,与实现者同家族时改选其他家族的参赛者;不读 Cursor 的 transcript 目录 |
 | `tdd` | `/pstack-herdr:tdd` 手动 | 原样 |
@@ -44,7 +44,7 @@ agy plugin install https://github.com/DengNaichen/pstack-herdr
 `hooks/herdr-subagent-routing.sh` 是 SessionStart hook。在 Herdr 里(`HC_TERMINAL_ID` 已设置)且当前 `agy` 是主控时,它注入两样东西:
 
 - [`herdr-subagent-routing.md`](hooks/herdr-subagent-routing.md) 的主控规则:终端回复风格、哪些留主会话直接做,派活时如何优先复用已有上下文、何时新开独立 Tab、如何交接与清理。
-- 根目录 [`models.json`](models.json) 渲染成的两张表:日常模型路由(常规实现默认 Grok、周额度余量低于 40% 时改派 GPT,debug/重构,视觉与 UI 验证,文字与批量处理,只读探索)和 arena 的参赛者与评审。
+- 根目录 [`models.json`](models.json) 渲染成的两张表:日常模型路由(常规实现默认 Grok、周额度余量低于 40% 时改派 GPT,debug/重构,浏览器操作与 UI 实机验证,文字与批量处理,只读探索)和 arena 的参赛者与评审。
 
 所以不调用任何 skill,`agy` 也按任务类型自己选模型;换模型只改 `models.json`。
 

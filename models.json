@@ -33,9 +33,9 @@
         "use": "正常 debug、结构重构;疑难硬骨头或跨模块复杂改动升到 `model_reasoning_effort=\"high\"`"
       },
       {
-        "role": "视觉与 UI 实机验证(按需)",
+        "role": "浏览器操作与 UI 实机验证",
         "launch": "codex --no-daemon -m gpt-6.1-terra -c model_reasoning_effort=\"medium\"",
-        "use": "看截图和设计稿、computer use;有图形界面时的定向复现、冒烟点击、视觉核对(给定路径或 feature map 跑一圈)"
+        "use": "操作在线服务(如创建仓库、开 issue)、查询网页、走交互流程、看截图和设计稿、computer use;有图形界面时的定向复现、冒烟点击、视觉核对(给定路径或 feature map 跑一圈)"
       },
       {
         "role": "评审团(第二意见、批评)",

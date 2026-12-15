@@ -31,7 +31,7 @@ disable-model-invocation: true
 验证要在用户真正使用的界面上做:
 
 - CLI 直接跑。TUI 用 `hc run --bg` 起一个终端,`hc send` 输入,`hc read` 读屏。
-- 浏览器、Electron 或桌面 GUI 按模型路由的「视觉与 UI 实机验证」角色经 Herdr 跑给定路径(或 feature map)并带回截图与报告。
+- 浏览器、Electron 或桌面 GUI 按模型路由的「浏览器操作与 UI 实机验证」角色经 Herdr 跑给定路径(或 feature map)并带回截图与报告。
 - 都够不着的,明说「这个界面我驱动不了」,不要拿单元测试冒充。
 
 ## 原则
@@ -89,7 +89,7 @@ disable-model-invocation: true
 
 - **写代码交给实现者。** 常规改动、feature、补测试走「常规实现者」;debug 和重构走「Debug 与重构实现者」(疑难杂症或跨模块复杂改动按表升档)。写代码时按 **herdr-parallel-tasks** skill 处理 checkout 和并行隔离。主持人不写代码,只负责定范围、review diff、验证。不在 Herdr 里(`HC_TERMINAL_ID` 没设)时停下来说明,不要用原生子 agent 代替。
 - **只读探索、解析大文件、压缩上下文** 走「只读探索与上下文压缩」角色,产出写文件;两三次 grep/read 就能看完的留在主会话直接做。按主控规则清理 Tab。
-- **图形界面实机验证** 涉及浏览器、Electron 或桌面端时,按需走「视觉与 UI 实机验证」角色跑定向路径或 feature map。
+- **图形界面实机验证** 涉及浏览器、Electron 或桌面端时,按需走「浏览器操作与 UI 实机验证」角色跑定向路径或 feature map。
 - **被路由到的 skill**(`how`、`why`、`architect`、`interrogate`、`arena`)自己规定怎么起 agent,照它们的来。
 
 首次启动实现者时,把以下内容放进启动命令:
