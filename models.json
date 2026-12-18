@@ -1,6 +1,7 @@
 {
   "daily": {
-    "intro": "仅在新开 worker 时按任务类型选最接近的一行。用户点名模型时听用户的。续派沿用原模型。",
+    "selfHandleSmallTasks": true,
+    "intro": "需要新开 worker 时按任务类型选最接近的一行。用户点名模型时听用户的。",
     "roles": [
       {
         "role": "主控 / 主持人",
@@ -16,6 +17,11 @@
         "role": "文字、多模态与批量处理",
         "launch": "agy --model gemini-4-hydrogen-medium",
         "use": "摘要、提取、改写、翻译等文字活;读图片、PDF、音视频;同一种处理要跑很多份的批量活"
+      },
+      {
+        "role": "局部实现与简单修复",
+        "launch": "pi --provider magpie --model opencode-go/deepseek-v4.1-flash-free --thinking high",
+        "use": "优先接边界明确的前端改动、小型后端改动和根因已定位的修复。目标清楚、有现成模式、影响可控且容易验收。发现需要改共享契约、权限、事务或并发逻辑,先交回主控判断"
       },
       {
         "role": "常规实现者",
@@ -34,7 +40,7 @@
       },
       {
         "role": "浏览器操作与 UI 实机验证",
-        "launch": "pi --model magpie/deepseek/deepseek-flash --thinking high",
+        "launch": "pi --provider magpie --model opencode-go/deepseek-v4.1-flash-free --thinking high",
         "use": "操作在线服务(如创建仓库、开 issue)、查询网页、走交互流程、看截图和设计稿、computer use;有图形界面时的定向复现、冒烟点击、视觉核对(给定路径或 feature map 跑一圈)"
       },
       {
@@ -44,7 +50,7 @@
       }
     ],
     "rules": [
-      "两三次 grep/read 就能看完的短查询留在主会话直接做,不起 Tab。",
+      "派给 DeepSeek 时只用表中的 Magpie Flash Free。新开 Pi 时完整保留 --provider、--model 和 --thinking。续派前确认 Pi 的供应商和模型与表中一致,不符或无法确认就新开。不可用时报告阻塞,禁止回退到原生 DeepSeek 或 Pi 默认模型。",
       "新开常规实现者之前先跑 `grok usage --json` 看 `usedPercent`:不超过 60(余量至少 40%)用 Grok;超过 60 或查不到就不启动 Grok,用 Sol。只在启动前查这一次,已经在跑的 Grok 实现者让它做完。"
     ]
   },

@@ -85,9 +85,9 @@ disable-model-invocation: true
 
 ## 子 agent
 
-按会话开始时注入的 Herdr 规则优先续派,允许跨角色完成相关工作。只有新开 worker 时才按下列分工查「模型路由」:
+先按会话开始时注入的 Herdr 小任务开关判断。主控直接做的小任务跳过 playbook 中的派发步骤,自行修改和验证。需要派发时优先续派,允许跨角色完成相关工作。只有新开 worker 时才按下列分工查「模型路由」:
 
-- **写代码交给实现者。** 常规改动、feature、补测试走「常规实现者」;debug 和重构走「Debug 与重构实现者」(疑难杂症或跨模块复杂改动按表升档)。写代码时按 **herdr-parallel-tasks** skill 处理 checkout 和并行隔离。主持人不写代码,只负责定范围、review diff、验证。不在 Herdr 里(`HC_TERMINAL_ID` 没设)时停下来说明,不要用原生子 agent 代替。
+- **需要派发的代码交给实现者。** 局部实现与简单修复按表派发,其余常规改动、feature、补测试走「常规实现者」;debug 和重构走「Debug 与重构实现者」(疑难杂症或跨模块复杂改动按表升档)。写代码时按 **herdr-parallel-tasks** skill 处理 checkout 和并行隔离。派发后主持人负责定范围、review diff、验证。不在 Herdr 里(`HC_TERMINAL_ID` 没设)时停下来说明,不要用原生子 agent 代替。
 - **只读探索、解析大文件、压缩上下文** 走「只读探索与上下文压缩」角色,产出写文件;两三次 grep/read 就能看完的留在主会话直接做。按主控规则清理 Tab。
 - **图形界面实机验证** 涉及浏览器、Electron 或桌面端时,按需走「浏览器操作与 UI 实机验证」角色跑定向路径或 feature map。
 - **被路由到的 skill**(`how`、`why`、`architect`、`interrogate`、`arena`)自己规定怎么起 agent,照它们的来。

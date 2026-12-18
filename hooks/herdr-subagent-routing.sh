@@ -48,9 +48,11 @@ def table(group):
 models_path = f"{root}/models.json"
 try:
     models = json.load(open(models_path, encoding="utf-8"))
+    text = text.replace("{{small_tasks}}", "开启" if models["daily"].get("selfHandleSmallTasks") is True else "关闭")
     text += "\n\n## 模型路由\n\n" + table(models["daily"])
     text += "\n\n## arena 的参赛者与评审\n\n" + table(models["arena"])
 except (OSError, ValueError, KeyError) as err:
+    text = text.replace("{{small_tasks}}", "关闭")
     text += f"\n\n模型路由没读到({models_path}: {err})。派活前告诉用户,不要自己猜模型。"
 
 print(json.dumps({"injectSteps": [{"systemMessage": {"systemMessage": text}}]}, ensure_ascii=False))
