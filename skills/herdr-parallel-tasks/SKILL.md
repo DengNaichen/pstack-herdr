@@ -81,14 +81,13 @@ hc-spawn --name <name> --cwd <新 checkout 路径> -- <agent> <模型参数...> 
 
 ## 回报:让 worker 写文件,别抓屏幕
 
-每轮结束时让 worker 用本轮任务标识和最新结果覆盖 `<它的 checkout>/.herdr-report.md`:做了什么、改了哪些文件、怎么验证、还剩什么。
+派活时在 checkout 外为每个 worker 指定独立的临时报告路径。每轮结束时让 worker 用本轮任务标识和最新结果覆盖报告,写明做了什么、改了哪些文件、怎么验证、还剩什么。
 
 主 agent 汇总这些文件回报给用户 —— 不要去翻 N 个终端的屏幕。
 
 ## 收尾
 
-- 用户确认且不再续派后,清理你起过的 worker 终端:`hc kill <name> && hc rm <name>`(只清理自己起的,别碰用户的其他终端)。
-- **不要自己删 worktree。** PR 合并后由用户发起,或经用户明确确认再按仓库流程回收(例如 `finish-branch` 或 `git worktree remove`)。
+- 终端和 worktree 的回收按主控规则的「交付闭环」执行。优先用仓库已有的收尾入口,例如 `finish-branch`。
 
 ## 边界
 

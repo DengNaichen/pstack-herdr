@@ -1,7 +1,7 @@
 {
   "daily": {
     "selfHandleSmallTasks": true,
-    "intro": "需要新开 worker 时按任务类型选最接近的一行。用户点名模型时听用户的。",
+    "intro": "确定派发后按任务类型查表。用户明确指定模型或档位时按用户要求。",
     "roles": [
       {
         "role": "主控 / 主持人",
@@ -10,37 +10,37 @@
       },
       {
         "role": "只读探索与上下文压缩",
-        "launch": "agy --model gemini-4-hydrogen-medium",
+        "launch": "agy --model gemini-helium-medium",
         "use": "`how` 探索、`why` 调查、解析大日志/trace/历史会话、扫描影响面;按主控规则清理 Tab"
       },
       {
         "role": "文字、多模态与批量处理",
-        "launch": "agy --model gemini-4-hydrogen-medium",
+        "launch": "agy --model gemini-helium-medium",
         "use": "摘要、提取、改写、翻译等文字活;读图片、PDF、音视频;同一种处理要跑很多份的批量活"
       },
       {
-        "role": "局部实现与简单修复",
-        "launch": "pi --provider magpie --model opencode-go/deepseek-v4.1-flash-free --thinking high",
-        "use": "优先接边界明确的前端改动、小型后端改动和根因已定位的修复。目标清楚、有现成模式、影响可控且容易验收。发现需要改共享契约、权限、事务或并发逻辑,先交回主控判断"
+        "role": "前端实现",
+        "launch": "agy --model gemini-helium-high",
+        "use": "前端组件、样式、交互、客户端逻辑及相关修复和测试。实际浏览器操作交回主控派发。"
       },
       {
-        "role": "常规实现者",
-        "launch": "grok -m grok-4.7 --reasoning-effort high",
-        "use": "正常写代码:常规 feature、明确需求的实现、补测试"
-      },
-      {
-        "role": "常规实现者(Grok 余量不足时)",
+        "role": "后端与其他常规实现",
         "launch": "codex --no-daemon -m gpt-6.2-sol -c model_reasoning_effort=\"high\"",
-        "use": "同上;Grok 周额度余量低于 40% 时由它来做(见补充规则)"
+        "use": "服务端、API、数据库及相关修复和测试,以及其他非前端常规实现"
       },
       {
-        "role": "Debug 与重构实现者",
+        "role": "疑难 Debug",
+        "launch": "codex --no-daemon -m gpt-6.2-sol -c model_reasoning_effort=\"high\"",
+        "use": "疑难 bug 和根因未明的复杂修复"
+      },
+      {
+        "role": "结构重构与疑难复查",
         "launch": "codex --no-daemon -m gpt-6.3-astra -c model_reasoning_effort=\"medium\"",
-        "use": "正常 debug、结构重构;疑难硬骨头或跨模块复杂改动升到 `model_reasoning_effort=\"high\"`"
+        "use": "结构重构。已有复现但疑难排查卡住时,带上证据和已排除项做独立复查"
       },
       {
         "role": "浏览器操作与 UI 实机验证",
-        "launch": "pi --provider magpie --model opencode-go/deepseek-v4.1-flash-free --thinking high",
+        "launch": "agy --model gemini-helium-medium",
         "use": "操作在线服务(如创建仓库、开 issue)、查询网页、走交互流程、看截图和设计稿、computer use;有图形界面时的定向复现、冒烟点击、视觉核对(给定路径或 feature map 跑一圈)"
       },
       {
@@ -50,8 +50,7 @@
       }
     ],
     "rules": [
-      "派给 DeepSeek 时只用表中的 Magpie Flash Free。新开 Pi 时完整保留 --provider、--model 和 --thinking。续派前确认 Pi 的供应商和模型与表中一致,不符或无法确认就新开。不可用时报告阻塞,禁止回退到原生 DeepSeek 或 Pi 默认模型。",
-      "新开常规实现者之前先跑 `grok usage --json` 看 `usedPercent`:不超过 60(余量至少 40%)用 Grok;超过 60 或查不到就不启动 Grok,用 Sol。只在启动前查这一次,已经在跑的 Grok 实现者让它做完。"
+      "前端和后端分别按对应角色派发,包括局部小改。前后端都涉及时先定接口再分工。前端实现、后端实现和浏览器操作续派前核对模型和推理档位,不匹配或无法确认时按对应行新开。"
     ]
   },
   "arena": {
@@ -59,12 +58,12 @@
     "roles": [
       {
         "role": "参赛者 architecture",
-        "launch": "grok -m grok-4.7 --reasoning-effort high",
+        "launch": "agy --model claude-opus-5-5-high",
         "use": ""
       },
       {
         "role": "参赛者 correctness",
-        "launch": "codex --no-daemon -m gpt-6.3-astra -c model_reasoning_effort=\"high\"",
+        "launch": "codex --no-daemon -m gpt-6.3-astra -c model_reasoning_effort=\"medium\"",
         "use": ""
       },
       {
@@ -74,8 +73,8 @@
       },
       {
         "role": "交叉评审 judge",
-        "launch": "codex --no-daemon -m gpt-6.2-sol -c model_reasoning_effort=\"high\"",
-        "use": "和主持人(`agy`)不同家族,也不和参赛者 correctness 同一个模型"
+        "launch": "agy --model gemini-4-neon-high",
+        "use": "独立新会话评审匿名方案,可与主持人使用同一模型,不得与参赛者使用同一模型"
       }
     ],
     "rules": []

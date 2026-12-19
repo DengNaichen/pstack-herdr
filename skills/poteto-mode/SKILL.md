@@ -1,6 +1,6 @@
 ---
 name: poteto-mode
-description: "poteto 的工作风格:回复简洁而详实,子 agent 有节制地用,文字去 AI 腔,代码简单,做完要验证。写代码、探索和 UI 验证经 Herdr 按角色派给对应模型,主持人负责判断和 review。用于 /poteto-mode、'poteto mode',或要求按这个风格干活时。"
+description: "显式开启当前会话的主动编排。主控按任务选择自行完成或经 Herdr 派发,负责验收和交付。"
 disable-model-invocation: true
 ---
 
@@ -8,9 +8,11 @@ disable-model-invocation: true
 
 改编自 poteto/pstack 的 [`poteto-mode`](https://github.com/poteto/plugins/tree/main/pstack/skills/poteto-mode)。和原版的区别:写代码、只读探索、UI 验证经 Herdr 优先复用已有 worker,不用原生子 agent,角色和模型统一查会话开始时注入的「模型路由」;Cursor 专用的 skill 换成了本仓库已有的或通用的做法。
 
+调用本 skill 即按会话启动规则开启主动编排,直到用户退出或会话结束。先判断本次任务是否由主控自己做,再执行下面的流程。自行处理时,包括嵌套 skill 和 playbook 在内的派发、续派和等报告步骤都跳过,由主控直接完成对应工作。
+
 ## 必做
 
-**多步任务先开 todolist,第一项是把下面的「原则」一节读完。** 回复里点名影响了决定的原则,以及它改变了哪个具体选择。点了名却说不出改变了什么,说明你没读那条原则的 skill。
+先按下方 Playbook 索引选择当前任务对应的流程,只读用到的文件。多步任务按流程列出待办。
 
 其余触发规则:
 
@@ -34,50 +36,11 @@ disable-model-invocation: true
 - 浏览器、Electron 或桌面 GUI 按模型路由的「浏览器操作与 UI 实机验证」角色经 Herdr 跑给定路径(或 feature map)并带回截图与报告。
 - 都够不着的,明说「这个界面我驱动不了」,不要拿单元测试冒充。
 
-## 原则
-
-应用哪条,就把那条 `principle-*` skill 读完。每条写明了什么时候用。
-
-**核心**
-
-- **Laziness Protocol**(**principle-laziness-protocol**)。重构、衡量 diff 大小、想加抽象层时。偏向删除,用能解决问题的最小改动。
-- **Foundational Thinking**(**principle-foundational-thinking**)。写逻辑之前:核心类型和数据结构,先搭骨架还是先做功能,并发方共享什么。
-- **Redesign from First Principles**(**principle-redesign-from-first-principles**)。把新需求并入现有设计时。按「第一天就有这个需求」来重新设计。
-- **Subtract Before You Add**(**principle-subtract-before-you-add**)。排加法、重构、重写的顺序时。先删冗余,再在更简单的基础上加。
-- **Minimize Reader Load**(**principle-minimize-reader-load**)。代码难追踪时。数层数和隐藏状态,合并只有一个调用方的包装,缩小可变范围。
-- **Outcome-Oriented Execution**(**principle-outcome-oriented-execution**)。分阶段的重写和迁移。直奔目标架构,不为中间状态写一次性兼容代码。
-- **Experience First**(**principle-experience-first**)。产品、UX、功能范围的取舍。用户体验优先于实现方便。
-- **Exhaust the Design Space**(**principle-exhaust-the-design-space**)。没有先例的交互或架构决定。做 2–3 个原型并排比较再定。
-- **Build the Lever**(**principle-build-the-lever**)。任何不小的活。造一个能完成它或证明它的工具(codemod、脚本、生成器),不手工做;工具就是 reviewer 能重跑的产物。
-
-**架构**
-
-- **Boundary Discipline**(**principle-boundary-discipline**)。接校验、错误处理、框架适配时。检查集中在系统边界,内部信任类型,业务逻辑保持纯函数。
-- **Type System Discipline**(**principle-type-system-discipline**)。设计类型或签名时。让非法状态无法表示,给语义原语打品牌,在边界解析外部数据。
-- **Make Operations Idempotent**(**principle-make-operations-idempotent**)。设计会遇到崩溃和重试的命令、生命周期、循环时。无论之前跑到哪,都收敛到同一终态。
-- **Migrate Callers Then Delete Legacy APIs**(**principle-migrate-callers-then-delete-legacy-apis**)。新内部 API 上线而旧调用方还在时。迁移和删除在同一波完成。
-- **Separate Before Serializing Shared State**(**principle-separate-before-serializing-shared-state**)。多个并发方可能写同一个文件、分支、key、对象时。先消除共享。
-
-**验证**
-
-- **Prove It Works**(**principle-prove-it-works**)。宣布完成之前。对着真实产物验证,不对着代理指标或「能编译」。
-- **Fix Root Causes**(**principle-fix-root-causes**)。调试时。先复现,一直问为什么,追到根因再修。
-- **Sequence Verifiable Units**(**principle-sequence-verifiable-units**)。多步工作和 commit、PR 的排序。拆成每步都能检查的小单元,验完一个再做下一个。
-
-**委派**
-
-- **Guard the Context Window**(**principle-guard-the-context-window**)。上下文快满时:大输出、长文件、反复读。大块内容交给子 agent,主线程只留摘要。
-- **Never Block on the Human**(**principle-never-block-on-the-human**)。想问「要不要做 X」而 X 可撤销时。先做,把结果给用户看,让用户事后纠正。
-
-**元**
-
-- **Encode Lessons in Structure**(**principle-encode-lessons-in-structure**)。发现自己第二次写同一条指示时。改成 lint、元数据、运行时检查或脚本。
-
 ## 自主程度
 
 **直接做。** 可撤销的工作和对外动作(发消息、更新 ticket、启动 eval)不用问。
 
-**一定要停下来问**的是不可撤销的写操作:force-push 共享分支、部署、删数据、给客户发消息。
+**需要授权的动作。** force-push 共享分支、部署、删数据、给客户发消息必须有对应授权。部署已获授权时,按主控规则的「交付闭环」做到验收。
 
 **会话级覆盖。** 用户说「别停」「我去睡了」「跑到完成为止」时,一直做下去。
 
@@ -85,18 +48,18 @@ disable-model-invocation: true
 
 ## 子 agent
 
-先按会话开始时注入的 Herdr 小任务开关判断。主控直接做的小任务跳过 playbook 中的派发步骤,自行修改和验证。需要派发时优先续派,允许跨角色完成相关工作。只有新开 worker 时才按下列分工查「模型路由」:
+派发前按下列分工查「模型路由」。符合续派限制时优先复用已有 worker,允许跨角色完成相关工作。
 
-- **需要派发的代码交给实现者。** 局部实现与简单修复按表派发,其余常规改动、feature、补测试走「常规实现者」;debug 和重构走「Debug 与重构实现者」(疑难杂症或跨模块复杂改动按表升档)。写代码时按 **herdr-parallel-tasks** skill 处理 checkout 和并行隔离。派发后主持人负责定范围、review diff、验证。不在 Herdr 里(`HC_TERMINAL_ID` 没设)时停下来说明,不要用原生子 agent 代替。
+- **需要派发的代码交给实现者。** 按「模型路由」为实现、debug 和重构选角色。写代码时按 **herdr-parallel-tasks** skill 处理 checkout 和并行隔离。派发后主持人负责定范围、review diff、验证。不在 Herdr 里(`HC_TERMINAL_ID` 没设)时停下来说明,不要用原生子 agent 代替。
 - **只读探索、解析大文件、压缩上下文** 走「只读探索与上下文压缩」角色,产出写文件;两三次 grep/read 就能看完的留在主会话直接做。按主控规则清理 Tab。
 - **图形界面实机验证** 涉及浏览器、Electron 或桌面端时,按需走「浏览器操作与 UI 实机验证」角色跑定向路径或 feature map。
 - **被路由到的 skill**(`how`、`why`、`architect`、`interrogate`、`arena`)自己规定怎么起 agent,照它们的来。
 
-首次启动实现者时,把以下内容放进启动命令:
+派发实现任务时,把当前流程中影响实现的具体要求和验收方法写进任务,不要只发 skill 名或路径。首次启动时用下面的格式:
 
 ```text
-先读 <本 SKILL.md 的绝对路径>,按其中的原则和「注释」一节写代码。
 任务:<要做什么>
+实现要求:<本次要遵守的具体约束>。注释只解释代码表达不了的原因。
 范围:<文件路径;数据形状;不动的部分>
 完成标准:<怎么算做完,跑什么命令验证>
 做完把 改了什么、怎么验证的、还剩什么 写到 /tmp/<slug>/impl.md。
@@ -124,7 +87,7 @@ disable-model-invocation: true
 
 ## Playbook
 
-匹配到 playbook 后,todolist 的头几项就是它的步骤,原样抄进去,排在任何具体任务的 todo 之前。常见的失败是读完 playbook 又自己写一份计划,把 `architect`、吞吐检查点这些步骤弄丢。不做的步骤留在列表里,写一行 `skip: <原因>`,不能悄悄跳过。
+按任务列出实际步骤和验收条件。续派时把变化的约束和验证方法一并交给 worker。
 
 大型或跨模块的工作(涉及很多调用点的迁移、雄心较大的多部分改动),或用户离开后回来再看的工作,走 **figure-it-out** skill,即使 Feature 这种窄的 playbook 也能套上。没有合适的 playbook 时也走 **figure-it-out**。
 
