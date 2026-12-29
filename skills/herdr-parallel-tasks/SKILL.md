@@ -71,6 +71,8 @@ hc-spawn --name <name> --cwd <新 checkout 路径> -- <agent> <模型参数...> 
 - **开了 worktree 的,所有改动只发生在它自己的 worktree 里。** 不要在主 checkout 或别人的 worktree 里动手。
 - **信息不全就停下来问**:任务说不清、repo root 不确定、用哪个 agent 不知道。
 
+需要互通发现的并行任务按主控规则「同组协作」使用 `hc-board`。新开和续派都传本轮协作约定,仍按上面的规则分配 checkout,每人独立交报告。主控验收后关板。独立评审不加入。
+
 ## 等待与读 worker 状态
 
 - 状态汇总:`hc ls --json` 或 `hc get <name> --json`。

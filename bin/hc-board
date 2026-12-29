@@ -1,0 +1,194 @@
+#!/usr/bin/env python3
+"""A short-lived Herdr document for one batch of sibling workers."""
+import argparse
+import json
+import os
+import re
+import secrets
+import subprocess
+import sys
+
+LABEL = "pstack.board"
+BOARD = re.compile(r"psb-[0-9a-f]{16}")
+NAME = re.compile(r"[a-z0-9_-]{1,32}")
+
+
+class BoardError(Exception):
+    pass
+
+
+class Conflict(BoardError):
+    pass
+
+
+def rpc(method, **params):
+    request = {"jsonrpc": "2.0", "id": 1, "method": method, "params": params}
+    try:
+        proc = subprocess.run(
+            ["hc", "connect"], input=json.dumps(request, ensure_ascii=False) + "\n",
+            capture_output=True, encoding="utf-8", timeout=12, check=True,
+        )
+        reply = json.loads(proc.stdout)
+        if reply.get("id") != 1:
+            raise BoardError("Herdr 响应编号不匹配")
+        if "error" in reply:
+            error = reply["error"]
+            if error.get("data", {}).get("kind") == "conflict":
+                raise Conflict("写入冲突，请重新读板")
+            raise BoardError(f"{method} 失败，{error['message']}")
+        if not isinstance(reply.get("result"), dict):
+            raise BoardError(f"{method} 返回格式错误")
+        return reply["result"]
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError, AttributeError, TypeError) as exc:
+        raise BoardError(f"{method} 未确认，写入前请先核对记录。{exc}") from exc
+
+
+def parse(argv):
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("new", help="主控为本批 worker 建板").add_argument("members", nargs="+")
+    read = sub.add_parser("read", help="读可见消息，主控可看全部")
+    post = sub.add_parser("post", help="广播或点名")
+    reply = sub.add_parser("reply", help="按帖号定向回复原作者")
+    close = sub.add_parser("close", help="主控验收后删除本板及成员标签")
+    for command in (read, post, reply, close):
+        command.add_argument("board")
+    read.add_argument("--after", type=int, default=0, help="只看此编号之后的消息")
+    post.add_argument("--to", default="*", metavar="NAME")
+    reply.add_argument("number", type=int)
+    for command in (post, reply):
+        command.add_argument("text")
+        command.add_argument("--notify", action="store_true", help="仅定向消息，提醒工作中的同伴")
+    return parser.parse_args(argv)
+
+
+def member(term, doc, board):
+    return (term.get("parent") == doc["host"] and term.get("name") in doc["members"]
+            and term.get("labels", {}).get(LABEL) == board and term.get("state") == "live"
+            and term.get("address") and "/" not in term["address"])
+
+
+def notify(call, board, doc, address, msg):
+    # A failed or timed-out send may have arrived. Never retry it or the saved post.
+    try:
+        peer = call("terminal.get", terminal=msg["to"])
+        if (peer.get("name") != msg["to"] or not member(peer, doc, board)
+                or (peer.get("status") or {}).get("state") != "working"):
+            return "skipped"
+        call("terminal.send", terminal=peer["address"], caller=address,
+             text=f"[同伴提醒 {board} #{msg['id']}] 仅本轮有效，请读板。板号不符时忽略。",
+             **{"if": "working", "wait": False})
+        return "submitted"
+    except BoardError:
+        return "unconfirmed"
+
+
+def close_board(call, board, doc, version):
+    # A concurrent post must be reviewed before retrying close.
+    call("doc.set", name=board, version=version, value=None)
+    try:
+        peers = call("terminal.list", labels={LABEL: board})["terminals"]
+    except BoardError as exc:
+        print(f"hc-board: 已关板，清理标签未完成。{exc}", file=sys.stderr)
+        return "closed"
+    for peer in peers:
+        if not member(peer, doc, board):
+            continue
+        try:
+            # A reused terminal may already have moved to another board.
+            current = call("terminal.get", terminal=peer["address"])
+            if member(current, doc, board):
+                call("terminal.label", terminal=peer["address"], labels={LABEL: ""})
+        except BoardError as exc:
+            print(f"hc-board: 已关板，未清理 {peer['address']} 的标签。{exc}", file=sys.stderr)
+    return "closed"
+
+
+def make_post(args, doc, author):
+    text = args.text.strip()
+    if not text or len(text) > 400:
+        raise BoardError("每条消息限 1 至 400 字，长内容写报告")
+    messages = doc["messages"]
+    if args.cmd == "reply":
+        if not 1 <= args.number <= len(messages):
+            raise BoardError("找不到原帖")
+        original = messages[args.number - 1]
+        if original["to"] not in ("*", author):
+            raise BoardError("原帖对你不可见")
+        target = original["from"]
+    else:
+        target = args.to
+    if target == author or (target != "*" and target not in doc["members"]):
+        raise BoardError("收件人须为同组其他 worker")
+    if args.notify and target == "*":
+        raise BoardError("广播不能主动提醒")
+    return {"id": len(messages) + 1, "from": author, "to": target,
+            "reply": getattr(args, "number", None), "text": text}
+
+
+def current_terminal(call, address):
+    if not address or "/" in address:
+        raise BoardError("需要在本机 Herdr 终端里运行")
+    me = call("terminal.get", terminal=address)
+    if me.get("address") != address or me.get("state") != "live":
+        raise BoardError("当前终端不可用")
+    return me
+
+
+def run(call, address, args):
+    if args.cmd == "new":
+        me = current_terminal(call, address)
+        names = args.members
+        if me.get("parent"):
+            raise BoardError("仅主控可建板")
+        if (me.get("name") in names or len(names) < 2 or len(set(names)) != len(names)
+                or not all(map(NAME.fullmatch, names))):
+            raise BoardError("请指定至少两个不同的有效 worker 名")
+        board = "psb-" + secrets.token_hex(8)
+        call("doc.set", name=board, version=0, value={"host": address, "members": names, "messages": []})
+        return board
+
+    board = args.board
+    if not BOARD.fullmatch(board):
+        raise BoardError("无效板号")
+    for _ in range(12):
+        me = current_terminal(call, address)
+        name = me.get("name")
+        state = call("doc.get", name=board)
+        doc = state["value"]
+        if not doc:
+            raise BoardError("消息板不存在或已关闭")
+        host = address == doc["host"] and not me.get("parent")
+        if not host and not member(me, doc, board):
+            raise BoardError("当前终端不属于本批任务")
+        if args.cmd == "read":
+            return [m for m in doc["messages"] if m["id"] > args.after
+                    and (host or m["to"] in ("*", name) or m["from"] == name)]
+        if args.cmd == "close":
+            if not host:
+                raise BoardError("仅主控可关板")
+            return close_board(call, board, doc, state["version"])
+        if host:
+            raise BoardError("仅 worker 可发帖和回复")
+        msg = make_post(args, doc, name)
+        doc["messages"].append(msg)
+        # Leave room below the core's 1 MiB document limit.
+        if len(json.dumps(doc, ensure_ascii=False).encode()) > 900_000:
+            raise BoardError("消息板已满，保留报告并交回主控处理")
+        try:
+            call("doc.set", name=board, version=state["version"], value=doc)
+        except Conflict:
+            continue
+        result = {"posted": msg["id"]}
+        if args.notify:
+            result["notification"] = notify(call, board, doc, address, msg)
+        return result
+    raise BoardError("多次并发写入冲突，未发布")
+
+
+if __name__ == "__main__":
+    try:
+        result = run(rpc, os.environ.get("HC_TERMINAL_ID"), parse(sys.argv[1:]))
+        print(result if isinstance(result, str) else json.dumps(result, ensure_ascii=False))
+    except BoardError as exc:
+        sys.exit(f"hc-board: {exc}")

@@ -16,7 +16,7 @@ root=$(cd "$(dirname "$0")/.." && pwd -P)
 [ -f "$root/hooks/herdr-subagent-routing.md" ] || empty
 
 exec python3 - "$root" <<'PY'
-import json, os, shutil, subprocess, sys
+import json, os, shlex, shutil, subprocess, sys
 root = sys.argv[1]
 
 try:
@@ -30,6 +30,9 @@ if is_worker:
     sys.exit(0)
 
 text = open(f"{root}/hooks/herdr-subagent-routing.md", encoding="utf-8").read().strip()
+
+# A worker in another checkout may have a different PATH.
+text = text.replace("{{hc_board}}", shlex.quote(f"{root}/bin/hc-board"))
 
 if not shutil.which("hc-spawn"):
     text += f"\n\n`hc-spawn` 不在 PATH 上,用绝对路径 `{root}/bin/hc-spawn`。"

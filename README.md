@@ -13,12 +13,12 @@
 | `interrogate` | `/pstack-herdr:interrogate` 手动 | 重写:不再是几家模型拿同一份 prompt;改成 按参赛角色分工找问题、筛掉过度防御的建议、评审架构,经 Herdr 各开独立 Tab |
 | `how` | 自动可见 | 简单问题主会话直答;复杂探索经 Herdr 起只读探索 Tab(不用原生子 agent),主会话综合;批评模式经 Herdr 起多家模型 |
 | `why` | 自动可见 | 调查经 Herdr 起只读探索 Tab(同是 `agy`,保住 MCP;不用原生子 agent),主会话综合;列出本会话的 MCP |
-| `poteto-mode` | `/pstack-herdr:poteto-mode` 手动 | 译成中文;按需读取 16 个 playbook,将适用的工程要求直接写入步骤和派发任务,不安装独立原则 skill;手动开启当前会话的主动编排,保留小任务自理开关;界面验证复用浏览器操作专职角色;盲评从 arena 表预留评审家族,候选者只用表内其他家族;经 Herdr 优先跨角色续派,调整方向时更新原实现者的检查点,新开和续派前按日常路由核对模型与推理档位,接手、合并收尾、部署验收和界面预览遵循主控交付规则;去掉 `poteto-agent`、`setup-pstack` 和 Cursor 专用 skill(deslop、babysit、control-ui/cli、create-skill);`references/plan.md` 并进 `playbooks/multi-phase-plan.md` |
+| `poteto-mode` | `/pstack-herdr:poteto-mode` 手动 | 译成中文;按需读取 16 个 playbook,将适用的工程要求直接写入步骤和派发任务,不安装独立原则 skill;手动开启当前会话的主动编排,保留小任务自理开关;界面验证复用浏览器操作专职角色;盲评从 arena 表预留评审家族,候选者只用表内其他家族;经 Herdr 优先跨角色续派,协作任务附 `hc-board` 约定且独立评审不接板,调整方向时更新原实现者的检查点,新开和续派前按日常路由核对模型与推理档位,接手、合并收尾、部署验收和界面预览遵循主控交付规则;去掉 `poteto-agent`、`setup-pstack` 和 Cursor 专用 skill(deslop、babysit、control-ui/cli、create-skill);`references/plan.md` 并进 `playbooks/multi-phase-plan.md` |
 | `figure-it-out` | `/pstack-herdr:figure-it-out` 手动 | 直接按阶段规划和验证,移除对独立原则 skill 的依赖,设计评审沿用 arena 的独立评审角色 |
 | `show-me-your-work` | `/pstack-herdr:show-me-your-work` 手动 | 直接要求提供可复跑的验证证据,移除独立原则引用;交叉审查经 Herdr 优先起 arena 评审,与实现者同家族时改选其他家族的参赛者;不读 Cursor 的 transcript 目录 |
 | `tdd` | `/pstack-herdr:tdd` 手动 | 原样 |
 | `unslop` | 自动可见 | 原样 |
-| `herdr-parallel-tasks` | 自动可见 | 自己写的(非 pstack,原 herdr-ticket-flow);不绑 ticket/issue;续派沿用已有 worker 和 checkout,多人同时写时各自独占 worktree,报告放在 checkout 外,回收按主控交付规则 |
+| `herdr-parallel-tasks` | 自动可见 | 自己写的(非 pstack,原 herdr-ticket-flow);不绑 ticket/issue;续派沿用已有 worker 和 checkout,多人同时写时各自独占 worktree,同组 worker 可用 `hc-board` 互通发现,报告放在 checkout 外,回收按主控交付规则 |
 
 ## 安装
 
@@ -26,9 +26,37 @@
 agy plugin install https://github.com/DengNaichen/pstack-herdr
 ```
 
-本地开发时把地址换成克隆的路径。插件包含全部 skill、`hc-spawn` 启动器、SessionStart hook 和 `models.json`,skill 名字带插件前缀(如 `pstack-herdr:arena`)。
+本地开发时把地址换成克隆的路径。插件包含全部 skill、`hc-board` 协作工具、`hc-spawn` 启动器、SessionStart hook 和 `models.json`,skill 名字带插件前缀(如 `pstack-herdr:arena`)。
 
 `agy` 读这些文件:`.antigravity-plugin/plugin.json`、根目录的 `hooks.json`、`skills/`、`hooks/`、`bin/`、`models.json`。
+
+## 共享消息板
+
+`bin/hc-board` 用本机 Herdr Core 的共享文档传递消息。需要 Python 3 和支持 `hc connect`、`doc.get`、`doc.set` 的 Herdr Core。SessionStart 会把工具绝对路径交给主控。板号按任务分配,成员通过 `hc-spawn --label pstack.board=<板号>` 加入,原有 worker 可在续派时换板。
+
+下面用 `hc-board` 代指该路径,`$board` 代表主控传给每个成员的实际板号。各 Tab 无需共享环境变量。
+
+```bash
+# 主控在派发前建板
+board=$(hc-board new api web)
+
+# api 广播,再向 web 提一个紧急问题
+hc-board post "$board" "已确认末页的游标为 null"
+hc-board post "$board" --to web "列表页是否还依赖旧字段？" --notify
+
+# web 查看消息,回复第 2 帖
+hc-board read "$board"
+hc-board reply "$board" 2 "已改用新字段,正在补回归测试"
+
+# api 读取第 2 帖之后的新消息
+hc-board read "$board" --after 2
+
+# 主控逐份验收报告后读板,确认无需续派再关板
+hc-board read "$board"
+hc-board close "$board"
+```
+
+每帖限 400 字。点名帖和回复在工具中仅对收发双方和主控可见。标签用于防止串组,同一 Core 的文档不提供保密隔离。`--notify` 只给仍在工作的同组收件人提交一条短提醒,可能延迟,不代表已读。提醒失败时帖子仍在。关板删除本板消息并清理成员标签,保留每人的交付文件。独立评审沿用原有流程。
 
 ## 更新
 
