@@ -1,0 +1,63 @@
+#!/bin/sh
+# Safely kill and remove one or more child Herdr terminals created by the
+# current session ($HC_TERMINAL_ID). Kills and removes one by one so batch calls
+# never silently drop arguments, and refuses to touch terminals owned by others.
+#
+# Usage:
+#   hc-cleanup <name-or-addr> [name-or-addr ...]
+
+set -eu
+
+usage() {
+  cat >&2 <<'EOF'
+Usage: hc-cleanup <name-or-addr> [name-or-addr ...]
+EOF
+  exit 2
+}
+
+if [ -z "${HC_TERMINAL_ID:-}" ]; then
+  echo "hc-cleanup: HC_TERMINAL_ID is not set (not running inside a Herdr terminal)" >&2
+  exit 1
+fi
+
+[ $# -ge 1 ] || usage
+case "$1" in
+  -h|--help) usage ;;
+esac
+
+exec python3 - "$HC_TERMINAL_ID" "$@" <<'PY'
+import json, subprocess, sys
+
+me = sys.argv[1]
+targets = sys.argv[2:]
+failed = 0
+
+for t in targets:
+    info = subprocess.run(["hc", "get", t, "--json"], capture_output=True, text=True)
+    if info.returncode != 0:
+        print(f"skipped {t}: not found", file=sys.stderr)
+        continue
+    try:
+        data = json.loads(info.stdout)
+    except ValueError:
+        print(f"failed {t}: invalid hc get output", file=sys.stderr)
+        failed += 1
+        continue
+
+    parent = data.get("parent")
+    if parent != me:
+        print(f"refused {t}: parent is {parent!r}, expected {me!r}", file=sys.stderr)
+        failed += 1
+        continue
+
+    # Ignore non-zero from hc kill when process already exited; hc rm is authoritative.
+    subprocess.run(["hc", "kill", t], capture_output=True, text=True)
+    rm = subprocess.run(["hc", "rm", t], capture_output=True, text=True)
+    if rm.returncode != 0:
+        print(f"failed {t}: {rm.stderr.strip() or rm.stdout.strip()}", file=sys.stderr)
+        failed += 1
+    else:
+        print(f"cleaned {t}")
+
+sys.exit(1 if failed else 0)
+PY

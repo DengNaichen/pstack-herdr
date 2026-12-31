@@ -3,19 +3,21 @@
 # in the current terminal's Space, keeping parent=$HC_TERMINAL_ID.
 #
 # Usage:
-#   hc-spawn --name <name> [--cwd <dir>] [--outlive-parent] [--label k=v]... -- <cmd> [args...]
+#   hc-spawn --name <name> [--tab-name <tab>] [--cwd <dir>] [--json] [--outlive-parent] [--label k=v]... -- <cmd> [args...]
 #
 # Guarantees:
 #   - Resolves the real herdr.space ID from `hc get "$HC_TERMINAL_ID" --json`.
+#   - Fails fast when --cwd does not exist.
 #   - Passes --bg and --label herdr.space=<id>, NEVER passes herdr.tab (no split).
 #   - Keeps default parent ($HC_TERMINAL_ID) and NEVER passes --rm (stays visible in sidebar).
-#   - Automatically inserts `--no-daemon` when launching `codex` if not already present.
+#   - Automatically inserts `--no-daemon` for `codex` and `-i` before a positional prompt for `agy`.
+#   - When --tab-name is set, renames the created Herdr tab automatically.
 
 set -eu
 
 usage() {
   cat >&2 <<'EOF'
-Usage: hc-spawn --name <name> [--cwd <dir>] [--outlive-parent] [--label k=v]... -- <cmd> [args...]
+Usage: hc-spawn --name <name> [--tab-name <tab>] [--cwd <dir>] [--json] [--outlive-parent] [--label k=v]... -- <cmd> [args...]
 EOF
   exit 2
 }
@@ -26,7 +28,9 @@ if [ -z "${HC_TERMINAL_ID:-}" ]; then
 fi
 
 name=""
+tab_name=""
 cwd=""
+want_json=""
 outlive=""
 extra_labels=""
 
@@ -37,10 +41,19 @@ while [ $# -gt 0 ]; do
       name="$2"
       shift 2
       ;;
+    --tab-name)
+      [ $# -ge 2 ] || usage
+      tab_name="$2"
+      shift 2
+      ;;
     --cwd)
       [ $# -ge 2 ] || usage
       cwd="$2"
       shift 2
+      ;;
+    --json)
+      want_json="1"
+      shift
       ;;
     --outlive-parent)
       outlive="1"
@@ -75,6 +88,11 @@ done
 [ -n "$name" ] || { echo "hc-spawn: --name is required" >&2; usage; }
 [ $# -ge 1 ] || { echo "hc-spawn: command after -- is required" >&2; usage; }
 
+if [ -n "$cwd" ] && [ ! -d "$cwd" ]; then
+  echo "hc-spawn: --cwd directory does not exist: $cwd" >&2
+  exit 1
+fi
+
 space="$(
   hc get "$HC_TERMINAL_ID" --json | python3 -c '
 import json, sys
@@ -87,35 +105,64 @@ if [ -z "$space" ]; then
   echo "hc-spawn: warning: current terminal $HC_TERMINAL_ID has no herdr.space label" >&2
 fi
 
-# Auto-insert --no-daemon for codex so its commands stay inside hc.
-cmd="$1"
-shift
-cmd_base="$(basename "$cmd")"
-has_no_daemon=0
-if [ "$cmd_base" = "codex" ]; then
-  for arg in "$@"; do
-    if [ "$arg" = "--no-daemon" ]; then
-      has_no_daemon=1
-      break
-    fi
-  done
-fi
+exec python3 - "$name" "$tab_name" "$cwd" "$want_json" "$outlive" "$space" "$extra_labels" "$@" <<'PY'
+import json, os, shutil, subprocess, sys, time
 
-set -- "$cmd" "$@"
-if [ "$cmd_base" = "codex" ] && [ "$has_no_daemon" -eq 0 ]; then
-  first="$1"
-  shift
-  set -- "$first" "--no-daemon" "$@"
-fi
+name, tab_name, cwd, want_json, outlive, space, extra_labels = sys.argv[1:8]
+cmd = list(sys.argv[8:])
 
-# Build hc run arguments safely using python3 execvp to preserve exact quoting.
-exec python3 - "$name" "$cwd" "$outlive" "$space" "$extra_labels" "$@" <<'PY'
-import os, sys
+AGY_VALUE_FLAGS = {
+    "--add-dir", "--agent", "--conversation", "-r", "--resume", "--effort",
+    "--hub-port", "--input-format", "--json-schema", "--log-file", "--mode",
+    "--model", "--output-format", "--print-timeout", "--project", "--settings",
+    "-i", "--prompt-interactive", "-p", "--print", "--prompt",
+}
+AGY_PROMPT_FLAGS = {"-i", "--prompt-interactive", "-p", "--print", "--prompt"}
+AGY_SUBCOMMANDS = {
+    "acp", "agent", "agents", "agentview", "changelog", "conversations",
+    "help", "install", "login", "logout", "mcp", "mic-serve", "models",
+    "plugin", "plugins", "remote-control", "server", "update", "usage",
+}
 
-name, cwd, outlive, space, extra_labels = sys.argv[1:6]
-cmd = sys.argv[6:]
+def normalize_cmd(args):
+    if not args:
+        return args
+    base = os.path.basename(args[0])
+    if base == "codex":
+        if "--no-daemon" not in args[1:]:
+            return [args[0], "--no-daemon"] + args[1:]
+        return args
+    if base == "agy":
+        rest = args[1:]
+        # Skip if caller already passed an explicit prompt/print flag.
+        for a in rest:
+            flag = a.split("=", 1)[0]
+            if flag in AGY_PROMPT_FLAGS:
+                return args
+        i = 0
+        while i < len(rest):
+            a = rest[i]
+            if a == "--":
+                if i + 1 < len(rest):
+                    return [args[0]] + rest[:i] + ["-i", rest[i + 1]] + rest[i + 2:]
+                return args
+            if a.startswith("-"):
+                flag = a.split("=", 1)[0]
+                if "=" not in a and flag in AGY_VALUE_FLAGS:
+                    i += 2
+                else:
+                    i += 1
+                continue
+            if a in AGY_SUBCOMMANDS:
+                return args
+            return [args[0]] + rest[:i] + ["-i", a] + rest[i + 1:]
+    return args
+
+cmd = normalize_cmd(cmd)
 
 argv = ["hc", "run", "--bg", "--name", name]
+if want_json or tab_name:
+    argv += ["--json"]
 if cwd:
     argv += ["--cwd", cwd]
 if outlive:
@@ -128,5 +175,59 @@ if extra_labels:
             argv += ["--label", line]
 argv += ["--"] + cmd
 
-os.execvp("hc", argv)
+if not tab_name:
+    os.execvp("hc", argv)
+
+proc = subprocess.run(argv, capture_output=True, text=True)
+if proc.stderr:
+    sys.stderr.write(proc.stderr)
+if proc.returncode != 0:
+    if proc.stdout:
+        sys.stdout.write(proc.stdout)
+    sys.exit(proc.returncode)
+
+raw_out = proc.stdout.strip()
+addr = ""
+try:
+    addr = (json.loads(raw_out) or {}).get("address", "")
+except ValueError:
+    addr = raw_out
+
+def find_tab_id(target_addr):
+    ls = subprocess.run(["herdr-app", "ls"], capture_output=True, text=True)
+    if ls.returncode != 0:
+        return None
+    try:
+        data = json.loads(ls.stdout)
+    except ValueError:
+        return None
+    for sp in data.get("spaces", []):
+        for tab in sp.get("tabs", []):
+            for term in tab.get("terminals", []):
+                if term.get("terminal") == target_addr:
+                    return tab.get("id")
+    return None
+
+if addr and shutil.which("herdr-app"):
+    tid = None
+    for _ in range(12):
+        tid = find_tab_id(addr)
+        if tid:
+            break
+        time.sleep(0.25)
+    if tid:
+        ren = subprocess.run(
+            ["herdr-app", "do", "tab.rename", "--id", tid, "--name", tab_name],
+            capture_output=True,
+            text=True,
+        )
+        if ren.returncode != 0:
+            sys.stderr.write(f"hc-spawn: warning: tab.rename failed for {addr} ({tid}): {ren.stderr.strip()}\n")
+    else:
+        sys.stderr.write(f"hc-spawn: warning: tab not found for {addr}, skipped rename to '{tab_name}'\n")
+
+if want_json:
+    print(raw_out)
+else:
+    print(addr or raw_out)
 PY

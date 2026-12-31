@@ -32,9 +32,9 @@ test -n "${HC_TERMINAL_ID:-}"
 
 ## 角色与模型
 
-主持人就是**调用 arena 的当前 `agy` 会话**,不参赛。三家参赛者照常全部派出,包括和主持人同家族的那一个。
+主持人就是**调用 arena 的当前 `agy` 会话**,不参赛。表里的参赛者照常全部派出,包括和主持人同家族的那一个。
 
-参赛者 `architecture`、`correctness`、`filter` 和交叉评审 `judge` 各用哪个 CLI、哪个模型,看会话开始时注入的「arena 的参赛者与评审」表。上下文里没有这张表,就读本 skill 目录上两级的 `models.json`(`arena` 一节);两处都没有就停下告诉用户。
+各参赛者(当前为 `correctness`、`filter`)和交叉评审 `judge` 各用哪个 CLI、哪个模型,看会话开始时注入的「arena 的参赛者与评审」表。上下文里没有这张表,就读本 skill 目录上两级的 `models.json`(`arena` 一节);两处都没有就停下告诉用户。
 
 **启动参数只指定模型和推理强度(Codex 必带 `--no-daemon`),不传任何权限、沙盒、审批相关参数**(`--permission-mode`、`-s`、`-a`、`--mode` 等)。用户的各 CLI 默认已是最高权限;额外传参只会把它们收紧,导致参赛者卡在审批上找用户要权限。「只读」靠 prompt 约束,再由 Phase F 的 `git status` 基线对比兜底。
 
@@ -79,23 +79,21 @@ test -n "${HC_TERMINAL_ID:-}"
   mapping.txt     # 匿名标签 ↔ 参赛者,只有主持人看
   synthesis.md    # Phase G 的综合记录
 /tmp/arena-<slug>-judge/   # 评审的工作目录,只放评审该看的东西
-  brief.md  rubric.md  A.md  B.md  C.md  judge.md
+  brief.md  rubric.md  A.md  B.md  judge.md
 ```
 
-题目含糊时先问用户,不要带着含糊开跑 —— 三份方案会各自往不同方向猜。
+题目含糊时先问用户,不要带着含糊开跑 —— 各份方案会各自往不同方向猜。
 
 ## Phase B:并行出题(Fan out)
 
-三位参赛者各自在当前 Space 下新开独立 Tab(不分屏,挂在当前对话下):
+按表里的参赛者各自在当前 Space 下新开独立 Tab(不分屏,挂在当前对话下):
 
 ```bash
-# 启动命令照表里的原样填;用 hc-spawn 自动继承当前终端的 herdr.space(不传 herdr.tab,保留默认 parent,codex 自动补 --no-daemon)
-hc-spawn --name a-<slug>-architecture --cwd <repo-root> -- <参赛者 architecture 的启动命令> "<参赛者 prompt>"
-hc-spawn --name a-<slug>-correctness    --cwd <repo-root> -- <参赛者 correctness 的启动命令> "<参赛者 prompt>"
-hc-spawn --name a-<slug>-filter --cwd <repo-root> -- <参赛者 filter 的启动命令> "<参赛者 prompt>"
+# 启动命令照表里的原样填;用 hc-spawn 自动继承当前终端的 herdr.space(不传 herdr.tab,保留默认 parent,codex 自动补 --no-daemon,agy 自动补 -i)
+hc-spawn --name a-<slug>-correctness --tab-name "arena-corr" --cwd <repo-root> -- <参赛者 correctness 的启动命令> "<参赛者 prompt>"
+hc-spawn --name a-<slug>-filter      --tab-name "arena-filt" --cwd <repo-root> -- <参赛者 filter 的启动命令> "<参赛者 prompt>"
 
 # 几秒后确认状态进入 working
-hc get a-<slug>-architecture --json
 hc get a-<slug>-correctness --json
 hc get a-<slug>-filter --json
 ```
@@ -104,7 +102,7 @@ hc get a-<slug>-filter --json
 - **确认 prompt 真的被接住。** 启动后看 `hc get <name> --json` 里的 `status.state` 是否进入 `working`(如仍 `idle` 或 `first_message.sent` 为 `false`,用 `hc read --lines 0 <name>` 看屏幕;有启动弹窗就 `hc keys <name> esc` 关掉后再 `hc send <name> "<prompt>"`)。
 - cwd 是仓库根目录,这样参赛者能读代码;写入只发生在 `/tmp/arena-<slug>/`。
 
-参赛者 prompt(三人相同,只有文件名不同)。被其他 skill 调用、且调用方给了自己的参赛者 prompt 或方案模板(如 architect 的 `references/runner-prompt.md`)时,用调用方的,只保留下面的输出路径:
+参赛者 prompt(各参赛者相同,只有文件名不同)。被其他 skill 调用、且调用方给了自己的参赛者 prompt 或方案模板(如 architect 的 `references/runner-prompt.md`)时,用调用方的,只保留下面的输出路径:
 
 ```text
 请为这个设计问题给出一份方案:/tmp/arena-<slug>/brief.md
@@ -143,11 +141,11 @@ hc get a-<slug>-<runner> --json      # status.state 不是 working
 **所有参赛者交稿后**才起评审。
 
 1. **建评审专用目录** `/tmp/arena-<slug>-judge/`,只放 `brief.md`、`rubric.md` 和匿名副本。不要让评审在 `/tmp/arena-<slug>/` 里工作 —— 那里的 `proposals/<runner>.md` 带着模型名,评审一 `ls` 匿名就失效。
-2. 把方案复制成匿名副本:`proposals/<runner>.md` → `A.md`、`B.md`、`C.md`,顺序打乱,并去掉能暴露模型或公司的字样(自称、署名、工具名)。对应关系写进 `/tmp/arena-<slug>/mapping.txt`。
+2. 把方案复制成匿名副本:`proposals/<runner>.md` → `A.md`、`B.md`(如有更多参赛者依次顺延),顺序打乱,并去掉能暴露模型或公司的字样(自称、署名、工具名)。对应关系写进 `/tmp/arena-<slug>/mapping.txt`。
 3. 在当前 Space 下再开一个独立新 Tab 起评审,同样用 `hc get` 确认它真的进入 working:
 
 ```bash
-hc-spawn --name a-<slug>-judge --cwd /tmp/arena-<slug>-judge -- <评审 judge 的启动命令> "<评审 prompt>"
+hc-spawn --name a-<slug>-judge --tab-name "arena-judge" --cwd /tmp/arena-<slug>-judge -- <评审 judge 的启动命令> "<评审 prompt>"
 ```
 
 评审 prompt:
@@ -157,7 +155,7 @@ hc-spawn --name a-<slug>-judge --cwd /tmp/arena-<slug>-judge -- <评审 judge �
 
 题目:/tmp/arena-<slug>-judge/brief.md
 评分标准:/tmp/arena-<slug>-judge/rubric.md
-方案:/tmp/arena-<slug>-judge/ 下的 A.md、B.md、C.md
+方案:/tmp/arena-<slug>-judge/ 下的匿名方案文件(A.md、B.md 等)
 仓库(用于核实方案中的代码引用):<repo-root>
 
 judge.md 包含:
@@ -181,8 +179,8 @@ judge.md 包含:
 把每份落选方案再过一遍,找出值得移植进底稿的东西。通常每份一两点。
 
 - **主持人亲手重写**,让综合方案在一个统一的思路下自洽。不要拼贴段落。
-- 三份殊途同归 = 强共识信号,直接采用共识形状,不用嫁接。
-- 三份差别特别大 = Phase A 没定清楚。回去补约束或拆问题,重新跑,不要把几份拼在一起凑个平均。
+- 各份殊途同归 = 强共识信号,直接采用共识形状,不用嫁接。
+- 各份差别特别大 = Phase A 没定清楚。回去补约束或拆问题,重新跑,不要把几份拼在一起凑个平均。
 
 ## Phase F:核实(Check)
 

@@ -36,6 +36,8 @@ text = text.replace("{{hc_board}}", shlex.quote(f"{root}/bin/hc-board"))
 
 if not shutil.which("hc-spawn"):
     text += f"\n\n`hc-spawn` 不在 PATH 上,用绝对路径 `{root}/bin/hc-spawn`。"
+if not shutil.which("hc-cleanup"):
+    text += f"\n\n`hc-cleanup` 不在 PATH 上,用绝对路径 `{root}/bin/hc-cleanup`。"
 
 def table(group):
     lines = [group["intro"], "", "| 角色 | 启动命令 | 干什么 |", "| --- | --- | --- |"]
